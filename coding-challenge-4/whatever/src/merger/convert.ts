@@ -1,9 +1,16 @@
 // Owner: B (Merger and Distance). AC-06, AC-07.
 import { isOnOrAfter } from '../core/dates.js';
 import { normalise } from '../core/normalise.js';
-import { notImplemented } from '../core/notImplemented.js';
 import { hasDistrict, indexMapping, type MappingEntry, type MappingIndex } from './mapping.js';
-import { ok, type Address, type Checked, type DataSet, type Order, type ResolvedAddress } from '../types.js';
+import {
+  ok,
+  reject,
+  type Address,
+  type Checked,
+  type DataSet,
+  type Order,
+  type ResolvedAddress,
+} from '../types.js';
 
 export interface ResolvedPair {
   from: ResolvedAddress;
@@ -21,16 +28,22 @@ export function resolveAddresses(order: Order, data: DataSet): Checked<ResolvedP
     return ok({ from: beforeMerger(order.from, data), to: beforeMerger(order.to, data) });
   }
   const index = indexMapping(data);
-  return ok({ from: afterMerger(order.from, index, data), to: afterMerger(order.to, index, data) });
+  // Mapping checks: `from` first, then `to` (brief 2.4 rule 5).
+  const from = afterMerger(order.from, index, data);
+  if (!from.ok) return from;
+  const to = afterMerger(order.to, index, data);
+  if (!to.ok) return to;
+  return ok({ from: from.value, to: to.value });
 }
 
-function afterMerger(address: Address, index: MappingIndex, data: DataSet): ResolvedAddress {
+function afterMerger(address: Address, index: MappingIndex, data: DataSet): Checked<ResolvedAddress> {
   // An address with a district is in the old format; with none (absent or empty) the new one.
-  const entry = hasDistrict(address)
-    ? index.findOld(address.province, address.district ?? '', address.ward ?? '')
-    : index.findNew(address.province, address.ward ?? '');
-  if (!entry) return notImplemented('merger/convert unknown address');
-  return fromEntry(entry, data);
+  if (hasDistrict(address)) {
+    const entry = index.findOld(address.province, address.district ?? '', address.ward ?? '');
+    return entry ? ok(fromEntry(entry, data)) : reject('UNKNOWN_WARD');
+  }
+  const entry = index.findNew(address.province, address.ward ?? '');
+  return entry ? ok(fromEntry(entry, data)) : reject('UNKNOWN_NEW_ADDRESS');
 }
 
 /** From the merger date LOCAL compares wards (brief 2.4 rule 2), and the hub follows the new province. */
