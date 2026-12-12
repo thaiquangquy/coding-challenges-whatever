@@ -49,12 +49,12 @@ describe('dedupe store', () => {
 
   it('keeps different order_ids independent', () => {
     const store = createDedupeStore();
-    const a = sampleQuote('a');
-    const b = sampleQuote('b', 15000);
-    store.remember(a);
-    store.remember(b);
-    expect(store.get('a')).toBe(a);
-    expect(store.get('b')).toBe(b);
+    const firstLine = sampleQuote('order-a');
+    const secondLine = sampleQuote('order-b', 15000);
+    store.remember(firstLine);
+    store.remember(secondLine);
+    expect(store.get('order-a')).toBe(firstLine);
+    expect(store.get('order-b')).toBe(secondLine);
   });
 });
 

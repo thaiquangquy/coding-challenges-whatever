@@ -17,12 +17,14 @@ export type HubResolver = (
   createdAt: IsoDate,
 ) => string;
 
-function oldProvinceToNewProvince(data: DataSet): ReadonlyMap<string, string> {
-  const map = new Map<string, string>();
-  for (const row of data.mapping) {
-    if (!map.has(row.old_province)) map.set(row.old_province, row.new_province);
+function buildOldToNewProvinceMap(dataSet: DataSet): ReadonlyMap<string, string> {
+  const newProvinceByOldProvince = new Map<string, string>();
+  for (const row of dataSet.mapping) {
+    if (!newProvinceByOldProvince.has(row.old_province)) {
+      newProvinceByOldProvince.set(row.old_province, row.new_province);
+    }
   }
-  return map;
+  return newProvinceByOldProvince;
 }
 
 /**
@@ -30,16 +32,16 @@ function oldProvinceToNewProvince(data: DataSet): ReadonlyMap<string, string> {
  * `createdAt` says whether the address is old format: before the merger the
  * merger step keeps it unchanged, from the merger it converts it.
  */
-export function createHubResolver(data: DataSet): HubResolver {
-  const oldToNew = oldProvinceToNewProvince(data);
+export function createHubResolver(dataSet: DataSet): HubResolver {
+  const newProvinceByOldProvince = buildOldToNewProvinceMap(dataSet);
 
   return (origin, vehicle, pickupDay, createdAt) => {
     if (vehicle !== MOTORBIKE) return origin.region; // truck hubs do not change
 
-    const addressIsOldFormat = !isOnOrAfter(createdAt, data.mergerDate);
-    const pickupIsAfterMerger = isOnOrAfter(pickupDay, data.mergerDate);
+    const addressIsOldFormat = !isOnOrAfter(createdAt, dataSet.mergerDate);
+    const pickupIsAfterMerger = isOnOrAfter(pickupDay, dataSet.mergerDate);
     if (addressIsOldFormat && pickupIsAfterMerger) {
-      return oldToNew.get(origin.province) ?? origin.province;
+      return newProvinceByOldProvince.get(origin.province) ?? origin.province;
     }
     return origin.province;
   };
