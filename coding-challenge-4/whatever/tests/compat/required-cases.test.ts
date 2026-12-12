@@ -68,3 +68,23 @@ describe('required case: a route that is not the direct road', () => {
     expect(quote.promised_date).toBe('2025-09-09');
   });
 });
+
+describe('robustness: a missing hub does not stop the stream', () => {
+  it('rejects the order', () => {
+    const engine = createEngine(data);
+    const quote = engine.quote(
+      order(
+        '2025-06-30',
+        old('Kiên Giang', 'Phú Quốc', 'Dương Đông'),
+        old('Kiên Giang', 'Phú Quốc', 'Dương Đông'),
+        {
+          order_id: 'missing-hub',
+          weight_g: 1000,
+        },
+      ),
+    );
+
+    expect(quote.status).toBe('rejected');
+    expect(quote.reason).toBe('TOO_HEAVY');
+  });
+});
