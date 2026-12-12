@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { hasDistrict, validateInput } from '../../src/pricing/validate.js';
+import { validateInput } from '../../src/pricing/validate.js';
 import type { Address, Order } from '../../src/types.js';
 import { dataSet, order } from './fixtures.js';
 
@@ -99,14 +99,5 @@ describe('the order of the checks (AC-04)', () => {
     expect(check(faults)).toBe('BAD_DIMENSIONS');
     delete faults.length_cm;
     expect(check(faults)).toBeNull();
-  });
-});
-
-describe('hasDistrict', () => {
-  it('is false when absent, null, empty or only spaces', () => {
-    for (const district of [undefined, null, '', '  ']) {
-      expect(hasDistrict({ province: 'Bình Dương', district })).toBe(false);
-    }
-    expect(hasDistrict({ province: 'Hồ Chí Minh', district: 'Q.1' })).toBe(true);
   });
 });

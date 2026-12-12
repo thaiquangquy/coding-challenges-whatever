@@ -1,6 +1,6 @@
 // Owner: B (Merger and Distance). The mapping.csv index, built once per data set.
 import { normalise } from '../core/normalise.js';
-import type { Address, DataSet } from '../types.js';
+import type { DataSet } from '../types.js';
 
 /** Where an address lives after the merger. */
 export interface MappingEntry {
@@ -75,10 +75,4 @@ function buildIndex(data: DataSet): MappingIndex {
  */
 export function newProvinceOf(data: DataSet, oldProvince: string): string {
   return indexMapping(data).provinceOf(oldProvince) ?? oldProvince;
-}
-
-/** False when the district is missing, null, or empty after normalise(): a new-format address. */
-export function hasDistrict(address: Address): boolean {
-  const district = address.district;
-  return typeof district === 'string' && normalise(district) !== '';
 }

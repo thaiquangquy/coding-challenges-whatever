@@ -1,7 +1,8 @@
 // Owner: B (Merger and Distance). AC-06, AC-07.
+import { hasDistrict } from '../core/address.js';
 import { isOnOrAfter } from '../core/dates.js';
 import { normalise } from '../core/normalise.js';
-import { hasDistrict, indexMapping, type MappingEntry, type MappingIndex } from './mapping.js';
+import { indexMapping, type MappingEntry, type MappingIndex } from './mapping.js';
 import {
   ok,
   reject,
