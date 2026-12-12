@@ -5,12 +5,12 @@ import { loadData } from './data/load.js';
 import { createEngine } from './engine.js';
 import type { Order } from './types.js';
 
-const dataDir = process.argv[2] ?? './data';
-const engine = createEngine(loadData(dataDir));
+const dataDirectory = process.argv[2] ?? './data';
+const engine = createEngine(loadData(dataDirectory));
 
-const lines = createInterface({ input: process.stdin, crlfDelay: Infinity });
-for await (const line of lines) {
-  if (line.trim() === '') continue;
-  const order = JSON.parse(line) as Order;
+const inputLines = createInterface({ input: process.stdin, crlfDelay: Infinity });
+for await (const inputLine of inputLines) {
+  if (inputLine.trim() === '') continue;
+  const order = JSON.parse(inputLine) as Order;
   process.stdout.write(JSON.stringify(engine.quote(order)) + '\n');
 }

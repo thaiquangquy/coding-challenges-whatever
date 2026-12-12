@@ -8,11 +8,11 @@ export interface DedupeStore {
 }
 
 export function createDedupeStore(): DedupeStore {
-  const first = new Map<string, QuoteLine>();
+  const firstLineByOrderId = new Map<string, QuoteLine>();
   return {
-    get: (orderId) => first.get(orderId),
-    remember: (line) => {
-      if (!first.has(line.order_id)) first.set(line.order_id, line);
+    get: (orderId) => firstLineByOrderId.get(orderId),
+    remember: (quoteLine) => {
+      if (!firstLineByOrderId.has(quoteLine.order_id)) firstLineByOrderId.set(quoteLine.order_id, quoteLine);
     },
   };
 }

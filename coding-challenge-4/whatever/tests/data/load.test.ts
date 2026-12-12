@@ -16,7 +16,7 @@ describe('loadData on the example folder', () => {
   });
 
   it('sorts boards oldest first', () => {
-    const dates = data.fuelBoards.map((b) => b.effective_from);
+    const dates = data.fuelBoards.map((board) => board.effective_from);
     expect(dates).toEqual([...dates].sort());
     expect(data.capacityBoards[0]?.effective_from).toBe('2025-06-01');
   });

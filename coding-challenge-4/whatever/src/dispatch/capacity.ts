@@ -34,62 +34,75 @@ export interface CapacityLedger {
 }
 
 interface LedgerState {
-  readonly used: Map<string, Map<IsoDate, number>>;
-  readonly hub: HubResolver;
+  readonly gramsTakenByHub: Map<string, Map<IsoDate, number>>;
+  readonly resolveHub: HubResolver;
 }
 
 const ledgerStates = new WeakMap<CapacityLedger, LedgerState>();
 
-export function createLedger(data: DataSet): CapacityLedger {
+export function createLedger(dataSet: DataSet): CapacityLedger {
   const ledger: CapacityLedger = { kind: 'capacity-ledger' };
-  ledgerStates.set(ledger, { used: new Map(), hub: createHubResolver(data) });
+  ledgerStates.set(ledger, { gramsTakenByHub: new Map(), resolveHub: createHubResolver(dataSet) });
   return ledger;
 }
 
-function stateOf(ledger: CapacityLedger): LedgerState {
+function ledgerStateOf(ledger: CapacityLedger): LedgerState {
   const state = ledgerStates.get(ledger);
   if (!state) throw new Error('dispatch: capacity ledger was not created by createLedger');
   return state;
 }
 
-function capacityGrams(hub: string, vehicle: Vehicle, day: IsoDate, data: DataSet): number | undefined {
-  const board = boardOn(data.capacityBoards, day);
+function capacityGrams(
+  hubName: string,
+  vehicle: Vehicle,
+  pickupDay: IsoDate,
+  dataSet: DataSet,
+): number | undefined {
+  const board = boardOn(dataSet.capacityBoards, pickupDay);
   if (!board) return undefined;
-  const kg = vehicle === MOTORBIKE ? board.motorbike_kg_per_day[hub] : board.truck_kg_per_day[hub];
-  return kg === undefined ? undefined : kilogramsToGrams(kg);
+  const kilograms =
+    vehicle === MOTORBIKE ? board.motorbike_kg_per_day[hubName] : board.truck_kg_per_day[hubName];
+  return kilograms === undefined ? undefined : kilogramsToGrams(kilograms);
 }
 
-function requireCapacity(hub: string, vehicle: Vehicle, day: IsoDate, data: DataSet): number {
-  const grams = capacityGrams(hub, vehicle, day, data);
+function requireCapacity(hubName: string, vehicle: Vehicle, pickupDay: IsoDate, dataSet: DataSet): number {
+  const grams = capacityGrams(hubName, vehicle, pickupDay, dataSet);
   if (grams === undefined) {
-    throw new Error(`capacity.json: no ${vehicle} capacity for hub "${hub}" on ${day}`);
+    throw new Error(`capacity.json: no ${vehicle} capacity for hub "${hubName}" on ${pickupDay}`);
   }
   return grams;
 }
 
 /** First day from created_at with room at the hub of that day; TOO_HEAVY is the last check. */
-export function dispatch(ledger: CapacityLedger, req: DispatchRequest, data: DataSet): Checked<Dispatched> {
-  const { used, hub } = stateOf(ledger);
-  const { origin, vehicle, chargeable_g, created_at, transit_days, extra_days } = req;
+export function dispatch(
+  ledger: CapacityLedger,
+  request: DispatchRequest,
+  dataSet: DataSet,
+): Checked<Dispatched> {
+  const { gramsTakenByHub, resolveHub } = ledgerStateOf(ledger);
+  const { origin, vehicle, chargeable_g, created_at, transit_days, extra_days } = request;
 
-  let day = created_at;
-  let dayHub = hub(origin, vehicle, day, created_at);
-  let capacity = requireCapacity(dayHub, vehicle, day, data);
-  if (chargeable_g > capacity) return reject<Dispatched>('TOO_HEAVY');
+  let pickupDay = created_at;
+  let pickupHub = resolveHub(origin, vehicle, pickupDay, created_at);
+  let dailyCapacityGrams = requireCapacity(pickupHub, vehicle, pickupDay, dataSet);
+  if (chargeable_g > dailyCapacityGrams) return reject<Dispatched>('TOO_HEAVY');
 
   for (;;) {
-    let byDay = used.get(dayHub);
-    if (!byDay) {
-      byDay = new Map<IsoDate, number>();
-      used.set(dayHub, byDay);
+    let gramsTakenByDay = gramsTakenByHub.get(pickupHub);
+    if (!gramsTakenByDay) {
+      gramsTakenByDay = new Map<IsoDate, number>();
+      gramsTakenByHub.set(pickupHub, gramsTakenByDay);
     }
-    const taken = byDay.get(day) ?? 0;
-    if (taken + chargeable_g <= capacity) {
-      byDay.set(day, taken + chargeable_g);
-      return ok({ pickup_date: day, promised_date: addDays(day, transit_days + extra_days) });
+    const gramsTaken = gramsTakenByDay.get(pickupDay) ?? 0;
+    if (gramsTaken + chargeable_g <= dailyCapacityGrams) {
+      gramsTakenByDay.set(pickupDay, gramsTaken + chargeable_g);
+      return ok({
+        pickup_date: pickupDay,
+        promised_date: addDays(pickupDay, transit_days + extra_days),
+      });
     }
-    day = addDays(day, 1);
-    dayHub = hub(origin, vehicle, day, created_at);
-    capacity = requireCapacity(dayHub, vehicle, day, data);
+    pickupDay = addDays(pickupDay, 1);
+    pickupHub = resolveHub(origin, vehicle, pickupDay, created_at);
+    dailyCapacityGrams = requireCapacity(pickupHub, vehicle, pickupDay, dataSet);
   }
 }
