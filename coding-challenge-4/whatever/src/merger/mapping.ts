@@ -1,6 +1,7 @@
 // Owner: B (Merger and Distance). The mapping.csv index, built once per data set.
 import { normalise } from '../core/normalise.js';
-import type { DataSet } from '../types.js';
+import { notImplemented } from '../core/notImplemented.js';
+import type { Address, DataSet } from '../types.js';
 
 /** Where an address lives after the merger. */
 export interface MappingEntry {
@@ -53,4 +54,17 @@ function buildIndex(data: DataSet): MappingIndex {
     findOld: (province, district, ward) => byOld.get(keyOf(province, district, ward)),
     findNew: (province, ward) => byNew.get(keyOf(province, ward)),
   };
+}
+
+/**
+ * The province an old province belongs to from the merger date: the hub of a motorbike order
+ * that slips past the merger (brief 2.4 rule 6). A province with no mapping row keeps its name.
+ */
+export function newProvinceOf(_data: DataSet, _oldProvince: string): string {
+  return notImplemented('merger/mapping.newProvinceOf');
+}
+
+/** False when the district is missing, null, or empty after normalise(): a new-format address. */
+export function hasDistrict(_address: Address): boolean {
+  return notImplemented('merger/mapping.hasDistrict');
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { indexMapping } from '../../src/merger/mapping.js';
+import { hasDistrict, indexMapping, newProvinceOf } from '../../src/merger/mapping.js';
 import { exampleData } from '../support/data.js';
 
 const data = exampleData();
@@ -67,5 +67,40 @@ describe('indexMapping: new addresses and depots', () => {
     expect(index.findOld('Bình Dương', 'Thủ Dầu Một', 'Phú Cường')).toEqual(
       index.findNew('Hồ Chí Minh', 'Thủ Dầu Một'),
     );
+  });
+});
+
+describe('newProvinceOf', () => {
+  it('gives the new province of a merged old province', () => {
+    expect(newProvinceOf(data, 'Bình Dương')).toBe('Hồ Chí Minh');
+    expect(newProvinceOf(data, 'Quảng Nam')).toBe('Đà Nẵng');
+    expect(newProvinceOf(data, 'Bình Phước')).toBe('Đồng Nai');
+  });
+
+  it('keeps a province that took others over', () => {
+    expect(newProvinceOf(data, 'Hồ Chí Minh')).toBe('Hồ Chí Minh');
+  });
+
+  it('keeps the name of a province with no mapping row', () => {
+    expect(newProvinceOf(data, 'Long An')).toBe('Long An');
+  });
+
+  it('matches names through normalise()', () => {
+    expect(newProvinceOf(data, 'Tỉnh Bình Dương')).toBe('Hồ Chí Minh');
+  });
+});
+
+describe('hasDistrict', () => {
+  it('is true for a real district', () => {
+    expect(hasDistrict({ province: 'Hồ Chí Minh', district: 'Quận 1' })).toBe(true);
+  });
+
+  it.each([
+    ['missing', { province: 'Hồ Chí Minh' }],
+    ['null', { province: 'Hồ Chí Minh', district: null }],
+    ['empty', { province: 'Hồ Chí Minh', district: '' }],
+    ['only spaces', { province: 'Hồ Chí Minh', district: '   ' }],
+  ])('is false when the district is %s', (_label, address) => {
+    expect(hasDistrict(address)).toBe(false);
   });
 });
