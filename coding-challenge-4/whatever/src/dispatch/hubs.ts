@@ -6,9 +6,9 @@
 // past the merger is picked up from the merged hub while its lane and price stay
 // the same. Truck hubs do not change.
 import { isOnOrAfter } from '../core/dates.js';
+import { MOTORBIKE, TRUCK } from '../distance/vehicle.js';
+import { newProvinceOf } from '../merger/mapping.js';
 import type { DataSet, IsoDate, ResolvedAddress, Vehicle } from '../types.js';
-
-export const MOTORBIKE = 'motorbike';
 
 export type HubResolver = (
   origin: ResolvedAddress,
@@ -17,31 +17,20 @@ export type HubResolver = (
   createdAt: IsoDate,
 ) => string;
 
-function buildOldToNewProvinceMap(dataSet: DataSet): ReadonlyMap<string, string> {
-  const newProvinceByOldProvince = new Map<string, string>();
-  for (const row of dataSet.mapping) {
-    if (!newProvinceByOldProvince.has(row.old_province)) {
-      newProvinceByOldProvince.set(row.old_province, row.new_province);
-    }
-  }
-  return newProvinceByOldProvince;
-}
-
 /**
  * Resolves the hub for `pickupDay`.
  * `createdAt` says whether the address is old format: before the merger the
  * merger step keeps it unchanged, from the merger it converts it.
  */
 export function createHubResolver(dataSet: DataSet): HubResolver {
-  const newProvinceByOldProvince = buildOldToNewProvinceMap(dataSet);
-
   return (origin, vehicle, pickupDay, createdAt) => {
-    if (vehicle !== MOTORBIKE) return origin.region; // truck hubs do not change
+    if (vehicle === TRUCK) return origin.region;
+    if (vehicle !== MOTORBIKE) throw new Error(`unknown vehicle: ${vehicle}`);
 
     const addressIsOldFormat = !isOnOrAfter(createdAt, dataSet.mergerDate);
     const pickupIsAfterMerger = isOnOrAfter(pickupDay, dataSet.mergerDate);
     if (addressIsOldFormat && pickupIsAfterMerger) {
-      return newProvinceByOldProvince.get(origin.province) ?? origin.province;
+      return newProvinceOf(dataSet, origin.province);
     }
     return origin.province;
   };

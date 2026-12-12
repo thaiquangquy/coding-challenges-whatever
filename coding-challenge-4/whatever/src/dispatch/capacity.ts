@@ -2,7 +2,8 @@
 import { boardOn } from '../core/boards.js';
 import { addDays } from '../core/dates.js';
 import { kilogramsToGrams } from '../core/units.js';
-import { MOTORBIKE, createHubResolver, type HubResolver } from './hubs.js';
+import { MOTORBIKE } from '../distance/vehicle.js';
+import { createHubResolver, type HubResolver } from './hubs.js';
 import {
   ok,
   reject,
