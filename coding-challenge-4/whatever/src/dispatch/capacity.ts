@@ -1,6 +1,7 @@
 // Owner: C (Dispatch and Service). AC-05.
 import { boardOn } from '../core/boards.js';
 import { addDays } from '../core/dates.js';
+import { kilogramsToGrams } from '../core/units.js';
 import { MOTORBIKE, createHubResolver, type HubResolver } from './hubs.js';
 import {
   ok,
@@ -55,7 +56,7 @@ function capacityGrams(hub: string, vehicle: Vehicle, day: IsoDate, data: DataSe
   const board = boardOn(data.capacityBoards, day);
   if (!board) return undefined;
   const kg = vehicle === MOTORBIKE ? board.motorbike_kg_per_day[hub] : board.truck_kg_per_day[hub];
-  return kg === undefined ? undefined : kg * 1000;
+  return kg === undefined ? undefined : kilogramsToGrams(kg);
 }
 
 function requireCapacity(hub: string, vehicle: Vehicle, day: IsoDate, data: DataSet): number {
