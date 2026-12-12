@@ -37,15 +37,20 @@ export function indexMapping(data: DataSet): MappingIndex {
 
 function buildIndex(data: DataSet): MappingIndex {
   const byOld = new Map<string, MappingEntry>();
+  const byNew = new Map<string, MappingEntry>();
   for (const row of data.mapping) {
-    byOld.set(keyOf(row.old_province, row.old_district, row.old_ward), {
-      newProvince: row.new_province,
-      newWard: row.new_ward,
-      depot: '', // filled in by the next feat commit
-    });
+    // All old wards of a new ward come from one old province (brief 2.1), so the first row
+    // for a new ward fixes its depot and later rows for it agree.
+    const newKey = keyOf(row.new_province, row.new_ward);
+    let entry = byNew.get(newKey);
+    if (!entry) {
+      entry = { newProvince: row.new_province, newWard: row.new_ward, depot: row.old_province };
+      byNew.set(newKey, entry);
+    }
+    byOld.set(keyOf(row.old_province, row.old_district, row.old_ward), entry);
   }
   return {
     findOld: (province, district, ward) => byOld.get(keyOf(province, district, ward)),
-    findNew: () => undefined, // filled in by the next feat commit
+    findNew: (province, ward) => byNew.get(keyOf(province, ward)),
   };
 }
