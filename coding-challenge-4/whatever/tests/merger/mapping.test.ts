@@ -33,3 +33,39 @@ describe('indexMapping: old addresses', () => {
     expect(indexMapping(data)).toBe(index);
   });
 });
+
+describe('indexMapping: new addresses and depots', () => {
+  const index = indexMapping(data);
+
+  it('finds a new address with the old province it came from as its depot', () => {
+    expect(index.findNew('Hồ Chí Minh', 'Thủ Dầu Một')).toEqual({
+      newProvince: 'Hồ Chí Minh',
+      newWard: 'Thủ Dầu Một',
+      depot: 'Bình Dương',
+    });
+  });
+
+  it('finds a ward made from two old wards once, with one depot', () => {
+    expect(index.findNew('Hồ Chí Minh', 'Tân Hưng')).toEqual({
+      newProvince: 'Hồ Chí Minh',
+      newWard: 'Tân Hưng',
+      depot: 'Hồ Chí Minh',
+    });
+  });
+
+  it('matches new names through normalise()', () => {
+    const plain = index.findNew('Hồ Chí Minh', 'Sài Gòn');
+    expect(plain).toMatchObject({ newWard: 'Sài Gòn', depot: 'Hồ Chí Minh' });
+    expect(index.findNew('TP Hồ Chí Minh', 'P. Sài Gòn')).toEqual(plain);
+  });
+
+  it('does not treat an old address as a new one', () => {
+    expect(index.findNew('Bình Dương', 'Phú Cường')).toBeUndefined();
+  });
+
+  it('gives old-format rows the same depot as their new address', () => {
+    expect(index.findOld('Bình Dương', 'Thủ Dầu Một', 'Phú Cường')).toEqual(
+      index.findNew('Hồ Chí Minh', 'Thủ Dầu Một'),
+    );
+  });
+});
