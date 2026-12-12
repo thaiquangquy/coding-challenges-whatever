@@ -18,13 +18,13 @@ const PREFIXES = [
   'Thị trấn',
   'TT',
 ]
-  .map((prefix) => prefix.normalize('NFC').toLowerCase())
-  .sort((left, right) => right.length - left.length);
+  .map((p) => p.normalize('NFC').toLowerCase())
+  .sort((a, b) => b.length - a.length);
 
-const escapeRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 /** A prefix counts only when a dot, a space, or both follow it. */
-const PREFIX_PATTERN = new RegExp(`^(?:${PREFIXES.map(escapeRegExp).join('|')})(?:\\. ?| )`, 'u');
+const PREFIX_RE = new RegExp(`^(?:${PREFIXES.map(escape).join('|')})(?:\\. ?| )`, 'u');
 
 /**
  * Comparison key for a province, district or ward name:
@@ -32,8 +32,8 @@ const PREFIX_PATTERN = new RegExp(`^(?:${PREFIXES.map(escapeRegExp).join('|')})(
  * "Quận 1", "Q.1", "Q. 1" and "q 1" all give "1".
  */
 export function normalise(name: string): string {
-  const comparisonKey = name.normalize('NFC').trim().replace(/\s+/gu, ' ').toLowerCase();
-  const withoutPrefix = comparisonKey.replace(PREFIX_PATTERN, '');
+  const key = name.normalize('NFC').trim().replace(/\s+/gu, ' ').toLowerCase();
+  const rest = key.replace(PREFIX_RE, '');
   // Keep the name when the prefix is all there is (e.g. "Q."): never turn a name into "".
-  return withoutPrefix.length > 0 ? withoutPrefix : comparisonKey;
+  return rest.length > 0 ? rest : key;
 }
