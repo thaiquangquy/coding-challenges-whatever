@@ -33,7 +33,7 @@ export interface CapacityLedger {
 }
 
 interface LedgerState {
-  readonly used: Map<string, number>;
+  readonly used: Map<string, Map<IsoDate, number>>;
   readonly hub: HubResolver;
 }
 
@@ -77,10 +77,14 @@ export function dispatch(ledger: CapacityLedger, req: DispatchRequest, data: Dat
   if (chargeable_g > capacity) return reject<Dispatched>('TOO_HEAVY');
 
   for (;;) {
-    const key = `${dayHub}\u0000${day}`;
-    const taken = used.get(key) ?? 0;
+    let byDay = used.get(dayHub);
+    if (!byDay) {
+      byDay = new Map<IsoDate, number>();
+      used.set(dayHub, byDay);
+    }
+    const taken = byDay.get(day) ?? 0;
     if (taken + chargeable_g <= capacity) {
-      used.set(key, taken + chargeable_g);
+      byDay.set(day, taken + chargeable_g);
       return ok({ pickup_date: day, promised_date: addDays(day, transit_days + extra_days) });
     }
     day = addDays(day, 1);
