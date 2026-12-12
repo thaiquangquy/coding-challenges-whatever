@@ -2,6 +2,7 @@
 import { isOnOrAfter } from '../core/dates.js';
 import { normalise } from '../core/normalise.js';
 import { notImplemented } from '../core/notImplemented.js';
+import { hasDistrict, indexMapping, type MappingEntry, type MappingIndex } from './mapping.js';
 import { ok, type Address, type Checked, type DataSet, type Order, type ResolvedAddress } from '../types.js';
 
 export interface ResolvedPair {
@@ -19,7 +20,25 @@ export function resolveAddresses(order: Order, data: DataSet): Checked<ResolvedP
     // Old orders keep their price (AC-07 rule 1): the mapping is never read.
     return ok({ from: beforeMerger(order.from, data), to: beforeMerger(order.to, data) });
   }
-  return notImplemented('merger/convert after the merger date');
+  const index = indexMapping(data);
+  return ok({ from: afterMerger(order.from, index, data), to: afterMerger(order.to, index, data) });
+}
+
+function afterMerger(address: Address, index: MappingIndex, data: DataSet): ResolvedAddress {
+  if (!hasDistrict(address)) return notImplemented('merger/convert new-format address');
+  const entry = index.findOld(address.province, address.district ?? '', address.ward ?? '');
+  if (!entry) return notImplemented('merger/convert UNKNOWN_WARD');
+  return fromEntry(entry, data);
+}
+
+/** From the merger date LOCAL compares wards (brief 2.4 rule 2), and the hub follows the new province. */
+function fromEntry(entry: MappingEntry, data: DataSet): ResolvedAddress {
+  return {
+    province: entry.newProvince,
+    region: regionOf(entry.newProvince, data),
+    localityKey: normalise(entry.newWard),
+    depot: entry.depot,
+  };
 }
 
 function beforeMerger(address: Address, data: DataSet): ResolvedAddress {
