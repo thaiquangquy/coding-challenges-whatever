@@ -1,5 +1,5 @@
 // Owner: B (Merger and Distance). AC-10: the shortest road route between two depots.
-import { notImplemented } from '../core/notImplemented.js';
+import { normalise } from '../core/normalise.js';
 import type { Road } from '../types.js';
 
 /** Roads as an undirected graph, keyed by normalise(depot name). */
@@ -7,11 +7,51 @@ export interface RoadGraph {
   readonly neighbours: ReadonlyMap<string, ReadonlyArray<readonly [string, number]>>;
 }
 
-export function buildRoadGraph(_roads: readonly Road[]): RoadGraph {
-  return notImplemented('distance/shortestPath.buildRoadGraph');
+export function buildRoadGraph(roads: readonly Road[]): RoadGraph {
+  const neighbours = new Map<string, Array<readonly [string, number]>>();
+  const link = (a: string, b: string, km: number) => {
+    let list = neighbours.get(a);
+    if (!list) neighbours.set(a, (list = []));
+    list.push([b, km]);
+  };
+  for (const road of roads) {
+    // Roads go both ways (brief 2.5 rule 2).
+    const a = normalise(road.from);
+    const b = normalise(road.to);
+    link(a, b, road.km);
+    link(b, a, road.km);
+  }
+  return { neighbours };
 }
 
-/** Length of the shortest route in km: 0 for the same depot, Infinity when no route joins them. */
-export function shortestKm(_graph: RoadGraph, _from: string, _to: string): number {
-  return notImplemented('distance/shortestPath.shortestKm');
+/**
+ * Length of the shortest route in km: 0 for the same depot, Infinity when no route joins them.
+ * Dijkstra with a plain array as the queue: there are at most 63 depots.
+ */
+export function shortestKm(graph: RoadGraph, from: string, to: string): number {
+  const start = normalise(from);
+  const goal = normalise(to);
+  // The same depot is 0 km, even one that roads.json does not list (brief 2.5 rules 2 and 3).
+  if (start === goal) return 0;
+  if (!graph.neighbours.has(start) || !graph.neighbours.has(goal)) return Infinity;
+
+  const dist = new Map<string, number>([[start, 0]]);
+  const done = new Set<string>();
+  for (;;) {
+    let here: string | undefined;
+    let best = Infinity;
+    for (const [node, d] of dist) {
+      if (!done.has(node) && d < best) {
+        best = d;
+        here = node;
+      }
+    }
+    if (here === undefined) return Infinity;
+    if (here === goal) return best;
+    done.add(here);
+    for (const [next, km] of graph.neighbours.get(here) ?? []) {
+      const via = best + km;
+      if (via < (dist.get(next) ?? Infinity)) dist.set(next, via);
+    }
+  }
 }
