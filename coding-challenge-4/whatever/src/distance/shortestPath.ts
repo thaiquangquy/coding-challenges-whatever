@@ -1,6 +1,7 @@
 // Owner: B (Merger and Distance). AC-10: the shortest road route between two depots.
 import { normalise } from '../core/normalise.js';
-import type { Road } from '../types.js';
+import { notImplemented } from '../core/notImplemented.js';
+import type { DataSet, Road } from '../types.js';
 
 /** Roads as an undirected graph, keyed by normalise(depot name). */
 export interface RoadGraph {
@@ -54,4 +55,19 @@ export function shortestKm(graph: RoadGraph, from: string, to: string): number {
       if (via < (dist.get(next) ?? Infinity)) dist.set(next, via);
     }
   }
+}
+
+/** Distance lookup that searches each unordered pair of depots once. */
+export type DistanceLookup = (a: string, b: string) => number;
+
+export function createDistanceCache(
+  _graph: RoadGraph,
+  _search: typeof shortestKm = shortestKm,
+): DistanceLookup {
+  return notImplemented('distance/shortestPath.createDistanceCache');
+}
+
+/** Shortest km between two depots of this data set, cached per pair (brief 3.2 service design). */
+export function distanceBetween(_data: DataSet, _a: string, _b: string): number {
+  return notImplemented('distance/shortestPath.distanceBetween');
 }
