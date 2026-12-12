@@ -4,10 +4,10 @@
 
 ```text
 $ npm run bench:1m
-orders=1000000 elapsed_ms=9971
+orders=1000000 elapsed_ms=10074
 ```
 
-**1,000,000 orders in 9.97 s** (target < 60 s), writing 1,000,000 quote lines. Input is read one line at a time, output is flushed in batches of 1,000 lines, the data set is loaded once, and distances are cached per depot pair.
+**1,000,000 orders in 10.07 s** (target < 60 s), writing 1,000,000 quote lines. Input is read one line at a time; output is one JSON object per line, flushed in batches of 1,000 lines for throughput. The data set is loaded once, and distances are cached per depot pair.
 
 ## 20M/day on several machines
 

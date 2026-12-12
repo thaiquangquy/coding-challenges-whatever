@@ -30,7 +30,7 @@ coding-challenge-4/
 ├── examples/            base, untouched
 ├── load/                base, untouched
 └── whatever/            team code
-    ├── run.sh           default data folder: ../data
+    ├── run.sh           default: ./data beside it, else ../data
     ├── src/
     ├── tests/
     ├── docs/
@@ -38,8 +38,8 @@ coding-challenge-4/
 .github/workflows/challenge-4.yml   runs in coding-challenge-4/whatever
 ```
 
-- `run.sh` finds `../data` relative to its own location, so it works from any directory. The judges
-  pass their own folder as the first argument.
+- `run.sh` uses `./data` beside itself when present, else `../data`, so it works from any directory.
+  The judges pass their own folder as the first argument.
 - The tests read `../data` and `../examples` in place. Nothing is copied into the team folder.
 - The 1M-order run is `./run.sh ../load/data < ../load/orders-1m.jsonl`, after unzipping the file
   in `../load/`.
