@@ -1,6 +1,7 @@
 // Made-up settings, deliberately different from ../data: a value hard-coded from the
 // example files would fail these tests.
-import type { FeesFile, Order } from '../../src/types.js';
+import { normalise } from '../../src/core/normalise.js';
+import type { DataSet, FeesFile, Order } from '../../src/types.js';
 
 export const FEES: FeesFile = {
   first_block_g: 2000,
@@ -27,6 +28,29 @@ export function order(overrides: Partial<Order> = {}): Order {
     weight_g: 1500,
     from: { ward: 'Phú Cường', district: 'Thủ Dầu Một', province: 'Bình Dương' },
     to: { ward: 'Bến Nghé', district: 'Quận 1', province: 'Hồ Chí Minh' },
+    ...overrides,
+  };
+}
+
+const REGIONS = { 'Hà Nội': 'Bắc', 'Bình Dương': 'Nam', 'Hồ Chí Minh': 'Nam' };
+
+/** A whole data set in memory; override what the test is about. */
+export function dataSet(overrides: Partial<DataSet> = {}): DataSet {
+  const provinces = Object.keys(REGIONS);
+  return {
+    fees: FEES,
+    provinces,
+    regions: REGIONS,
+    provinceByKey: new Map(provinces.map((name) => [normalise(name), name])),
+    fuelBoards: [
+      { effective_from: '2025-06-10', petrol: 11000, diesel: 8000 },
+      { effective_from: '2025-06-20', petrol: 9999, diesel: 10500 },
+    ],
+    capacityBoards: [],
+    mapping: [],
+    mergerDate: '2025-07-15',
+    roads: { effective_from: '2025-09-15', motorbike_max_km: 50, extra_day_km: 500, roads: [] },
+    distanceDate: '2025-09-15',
     ...overrides,
   };
 }
