@@ -47,13 +47,22 @@ export function shortestKm(graph: RoadGraph, from: string, to: string): number {
       }
     }
     if (here === undefined) return Infinity;
-    if (here === goal) return best;
+    if (here === goal) return roundKm(best);
     done.add(here);
     for (const [next, km] of graph.neighbours.get(here) ?? []) {
       const via = best + km;
       if (via < (dist.get(next) ?? Infinity)) dist.set(next, via);
     }
   }
+}
+
+/**
+ * Adding decimal km leaves float noise (1.1 + 2.2 = 3.3000000000000003), which would flip the
+ * motorbike limit, drop an extra day at a full extra_day_km, and print in distance_km.
+ * Rounding to a millionth of a km removes the noise and keeps every decimal a road length has.
+ */
+function roundKm(km: number): number {
+  return Math.round(km * 1e6) / 1e6;
 }
 
 /** Distance lookup that searches each unordered pair of depots once. */
