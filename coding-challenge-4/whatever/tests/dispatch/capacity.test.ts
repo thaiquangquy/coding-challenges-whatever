@@ -1,7 +1,12 @@
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { loadData } from '../../src/data/load.js';
-import { createLedger, dispatch, type Dispatched, type DispatchRequest } from '../../src/dispatch/capacity.js';
+import {
+  createLedger,
+  dispatch,
+  type Dispatched,
+  type DispatchRequest,
+} from '../../src/dispatch/capacity.js';
 import type { Checked, ResolvedAddress } from '../../src/types.js';
 
 const DATA = join(import.meta.dirname, '../../../data');
