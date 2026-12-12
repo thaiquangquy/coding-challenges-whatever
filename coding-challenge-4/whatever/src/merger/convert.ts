@@ -25,9 +25,11 @@ export function resolveAddresses(order: Order, data: DataSet): Checked<ResolvedP
 }
 
 function afterMerger(address: Address, index: MappingIndex, data: DataSet): ResolvedAddress {
-  if (!hasDistrict(address)) return notImplemented('merger/convert new-format address');
-  const entry = index.findOld(address.province, address.district ?? '', address.ward ?? '');
-  if (!entry) return notImplemented('merger/convert UNKNOWN_WARD');
+  // An address with a district is in the old format; with none (absent or empty) the new one.
+  const entry = hasDistrict(address)
+    ? index.findOld(address.province, address.district ?? '', address.ward ?? '')
+    : index.findNew(address.province, address.ward ?? '');
+  if (!entry) return notImplemented('merger/convert unknown address');
   return fromEntry(entry, data);
 }
 
