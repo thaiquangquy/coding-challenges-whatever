@@ -96,3 +96,40 @@ describe('chooseVehicle reads every setting from the data', () => {
     expect(r).toEqual({ vehicle: 'truck', distance_km: null, extra_days: 0 });
   });
 });
+
+describe('chooseVehicle with decimal road lengths', () => {
+  // 1.1 + 2.2 is 3.3000000000000003 in floating point.
+  const decimal: DataSet = {
+    ...data,
+    roads: {
+      ...data.roads,
+      motorbike_max_km: 3.3,
+      extra_day_km: 3.3,
+      roads: [
+        { from: 'Bình Phước', to: 'Bình Dương', km: 1.1 },
+        { from: 'Bình Dương', to: 'Đồng Nai', km: 2.2 },
+      ],
+    },
+  };
+
+  it('takes the motorbike at exactly motorbike_max_km, with a clean distance', () => {
+    const r = value(chooseVehicle('SAME_REGION', at('Bình Phước'), at('Đồng Nai'), '2025-09-08', decimal));
+    expect(r).toMatchObject({ vehicle: 'motorbike', distance_km: 3.3 });
+  });
+
+  it('adds the day at exactly extra_day_km, though 0.1 + 0.7 is 0.7999999999999999 in floating point', () => {
+    const short: DataSet = {
+      ...data,
+      roads: {
+        ...data.roads,
+        extra_day_km: 0.8,
+        roads: [
+          { from: 'Bình Phước', to: 'Bình Dương', km: 0.1 },
+          { from: 'Bình Dương', to: 'Đồng Nai', km: 0.7 },
+        ],
+      },
+    };
+    const r = value(chooseVehicle('SAME_REGION', at('Bình Phước'), at('Đồng Nai'), '2025-09-08', short));
+    expect(r).toMatchObject({ distance_km: 0.8, extra_days: 1 });
+  });
+});

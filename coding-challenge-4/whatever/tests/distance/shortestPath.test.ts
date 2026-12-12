@@ -90,3 +90,20 @@ describe('distance cache: one search per pair of depots', () => {
     expect(distanceBetween(exampleData(), 'Hà Nội', 'Hồ Chí Minh')).toBe(1630);
   });
 });
+
+describe('shortestKm with decimal road lengths', () => {
+  const decimal = buildRoadGraph([
+    { from: 'A', to: 'B', km: 1.1 },
+    { from: 'B', to: 'C', km: 2.2 },
+    { from: 'C', to: 'D', km: 0.1 },
+    { from: 'D', to: 'E', km: 0.2 },
+  ]);
+
+  it('adds lengths without float noise: 1.1 + 2.2 is 3.3', () => {
+    expect(shortestKm(decimal, 'A', 'C')).toBe(3.3);
+  });
+
+  it('keeps the decimals the data has: 0.1 + 0.2 is 0.3', () => {
+    expect(shortestKm(decimal, 'C', 'E')).toBe(0.3);
+  });
+});
