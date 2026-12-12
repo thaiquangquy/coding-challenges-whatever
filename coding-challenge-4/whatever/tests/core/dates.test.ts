@@ -10,8 +10,8 @@ describe('dates', () => {
   });
 
   it('round-trips every day across several years, leap days included', () => {
-    for (let epochDay = toEpochDay('2023-12-25'); epochDay <= toEpochDay('2028-03-05'); epochDay++) {
-      expect(toEpochDay(fromEpochDay(epochDay))).toBe(epochDay);
+    for (let d = toEpochDay('2023-12-25'); d <= toEpochDay('2028-03-05'); d++) {
+      expect(toEpochDay(fromEpochDay(d))).toBe(d);
     }
     expect(addDays('2028-02-28', 1)).toBe('2028-02-29');
     expect(addDays('2025-02-28', 1)).toBe('2025-03-01');
