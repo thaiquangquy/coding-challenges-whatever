@@ -3,7 +3,7 @@ import { normalise } from '../../src/core/normalise.js';
 import { resolveAddresses, type ResolvedPair } from '../../src/merger/convert.js';
 import type { Checked, DataSet } from '../../src/types.js';
 import { exampleData } from '../support/data.js';
-import { old, order } from '../support/orders.js';
+import { neu, old, order } from '../support/orders.js';
 
 const data = exampleData();
 
@@ -103,5 +103,46 @@ describe('resolveAddresses from the merger date: old-format addresses', () => {
     const hoiAn = old('Quảng Nam', 'Hội An', 'Minh An');
     const { from } = resolved(resolveAddresses(order('2025-07-07', hoiAn, benNghe), crossRegion));
     expect(from).toMatchObject({ province: 'Đà Nẵng', region: 'Trung', depot: 'Quảng Nam' });
+  });
+});
+
+describe('resolveAddresses from the merger date: new-format addresses', () => {
+  it('gives the same result as the old address of the same place (order-0007 vs order-0008)', () => {
+    const viaOld = resolveAddresses(order('2025-07-07', phuCuong, benNghe), data);
+    const viaNew = resolveAddresses(
+      order('2025-07-07', neu('Hồ Chí Minh', 'Thủ Dầu Một'), neu('Hồ Chí Minh', 'Sài Gòn')),
+      data,
+    );
+    expect(viaNew).toEqual(viaOld);
+  });
+
+  it.each(
+    data.mapping.map((r) => [`${r.old_ward}, ${r.old_province} -> ${r.new_ward}, ${r.new_province}`, r]),
+  )(
+    'old and new address resolve the same for every mapping row (AC-07 rule 2, unit level): %s',
+    (_label, row) => {
+      const viaOld = old(row.old_province, row.old_district, row.old_ward);
+      const viaNew = neu(row.new_province, row.new_ward);
+      expect(resolveAddresses(order(data.mergerDate, viaNew, viaNew), data)).toEqual(
+        resolveAddresses(order(data.mergerDate, viaOld, viaOld), data),
+      );
+    },
+  );
+
+  it('accepts one order that mixes the two formats', () => {
+    const mixed = resolved(
+      resolveAddresses(order('2025-07-07', neu('Hồ Chí Minh', 'Thủ Dầu Một'), benNghe), data),
+    );
+    const allOld = resolved(resolveAddresses(order('2025-07-07', phuCuong, benNghe), data));
+    expect(mixed).toEqual(allOld);
+  });
+
+  it.each([
+    ['empty', ''],
+    ['only spaces', '   '],
+  ])('treats a district that is %s as the new format', (_label, district) => {
+    const address = { province: 'Hồ Chí Minh', district, ward: 'Sài Gòn' };
+    const { from } = resolved(resolveAddresses(order('2025-07-07', address, benNghe), data));
+    expect(from.localityKey).toBe(normalise('Sài Gòn'));
   });
 });
