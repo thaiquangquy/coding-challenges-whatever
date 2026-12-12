@@ -9,8 +9,17 @@ const dataDirectory = process.argv[2] ?? './data';
 const engine = createEngine(loadData(dataDirectory));
 
 const inputLines = createInterface({ input: process.stdin, crlfDelay: Infinity });
+const outputBatch: string[] = [];
+const flushOutput = () => {
+  if (outputBatch.length === 0) return;
+  process.stdout.write(outputBatch.join('\n') + '\n');
+  outputBatch.length = 0;
+};
+
 for await (const inputLine of inputLines) {
   if (inputLine.trim() === '') continue;
   const order = JSON.parse(inputLine) as Order;
-  process.stdout.write(JSON.stringify(engine.quote(order)) + '\n');
+  outputBatch.push(JSON.stringify(engine.quote(order)));
+  if (outputBatch.length >= 1000) flushOutput();
 }
+flushOutput();
