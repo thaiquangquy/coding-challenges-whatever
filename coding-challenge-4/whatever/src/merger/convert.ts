@@ -25,7 +25,11 @@ export interface ResolvedPair {
 export function resolveAddresses(order: Order, data: DataSet): Checked<ResolvedPair> {
   if (!isOnOrAfter(order.created_at, data.mergerDate)) {
     // Old orders keep their price (AC-07 rule 1): the mapping is never read.
-    return ok({ from: beforeMerger(order.from, data), to: beforeMerger(order.to, data) });
+    const from = beforeMerger(order.from, data);
+    if (!from.ok) return from;
+    const to = beforeMerger(order.to, data);
+    if (!to.ok) return to;
+    return ok({ from: from.value, to: to.value });
   }
   const index = indexMapping(data);
   // Mapping checks: `from` first, then `to` (brief 2.4 rule 5).
@@ -40,36 +44,41 @@ function afterMerger(address: Address, index: MappingIndex, data: DataSet): Chec
   // An address with a district is in the old format; with none (absent or empty) the new one.
   if (hasDistrict(address)) {
     const entry = index.findOld(address.province, address.district ?? '', address.ward ?? '');
-    return entry ? ok(fromEntry(entry, data)) : reject('UNKNOWN_WARD');
+    return fromEntry(entry, data) ?? reject('UNKNOWN_WARD');
   }
   const entry = index.findNew(address.province, address.ward ?? '');
-  return entry ? ok(fromEntry(entry, data)) : reject('UNKNOWN_NEW_ADDRESS');
+  return fromEntry(entry, data) ?? reject('UNKNOWN_NEW_ADDRESS');
 }
 
-/** From the merger date LOCAL compares wards (brief 2.4 rule 2), and the hub follows the new province. */
-function fromEntry(entry: MappingEntry, data: DataSet): ResolvedAddress {
-  return {
+/**
+ * From the merger date LOCAL compares wards (brief 2.4 rule 2), and the hub follows the new province.
+ * undefined when the mapping has no row, or its new province has no region: either way the
+ * address can't be placed, and the caller rejects it with the mapping reason of its format.
+ */
+function fromEntry(entry: MappingEntry | undefined, data: DataSet): Checked<ResolvedAddress> | undefined {
+  if (!entry) return undefined;
+  const region = data.regions[entry.newProvince];
+  if (region === undefined) return undefined;
+  return ok({
     province: entry.newProvince,
-    region: regionOf(entry.newProvince, data),
+    region,
     localityKey: normalise(entry.newWard),
     depot: entry.depot,
-  };
+  });
 }
 
-function beforeMerger(address: Address, data: DataSet): ResolvedAddress {
-  // validateInput (A) already rejected unknown provinces and missing districts.
-  const province = data.provinceByKey.get(normalise(address.province)) ?? address.province;
-  return {
+/**
+ * validateInput (A) rejects unknown provinces first; UNKNOWN_PROVINCE here is the safety net, so
+ * a province outside provinces.json or regions.json rejects one order instead of stopping the run.
+ */
+function beforeMerger(address: Address, data: DataSet): Checked<ResolvedAddress> {
+  const province = data.provinceByKey.get(normalise(address.province));
+  const region = province === undefined ? undefined : data.regions[province];
+  if (province === undefined || region === undefined) return reject('UNKNOWN_PROVINCE');
+  return ok({
     province,
-    region: regionOf(province, data),
+    region,
     localityKey: normalise(address.district ?? ''),
     depot: province,
-  };
-}
-
-function regionOf(province: string, data: DataSet): string {
-  const region = data.regions[province];
-  // Every province in provinces.json has a region; a gap is broken data, not a lane.
-  if (region === undefined) throw new Error(`regions.json has no region for ${province}`);
-  return region;
+  });
 }

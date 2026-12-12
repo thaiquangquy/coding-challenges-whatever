@@ -4,11 +4,11 @@ import type { Address, DataSet } from '../types.js';
 
 /** Where an address lives after the merger. */
 export interface MappingEntry {
-  /** Canonical new province name, as written in mapping.csv. */
+  /** Canonical new province name, as written in provinces.json. */
   newProvince: string;
   /** Canonical new ward name, as written in mapping.csv. */
   newWard: string;
-  /** Old province the wards of the new ward came from: the depot of the distance rule. */
+  /** Old province the wards of the new ward came from, canonical: the depot of the distance rule. */
   depot: string;
 }
 
@@ -42,17 +42,25 @@ function buildIndex(data: DataSet): MappingIndex {
   const byNew = new Map<string, MappingEntry>();
   // All wards of an old province go to one new province (brief 2.1).
   const byOldProvince = new Map<string, string>();
+  // mapping.csv may spell a province another way than provinces.json; use the canonical name,
+  // which is the key of regions.json and capacity.json.
+  const canonical = (name: string) => data.provinceByKey.get(normalise(name));
   for (const row of data.mapping) {
+    const newProvince = canonical(row.new_province);
+    const depot = canonical(row.old_province);
+    // A row naming a province outside provinces.json can't place an address: leave it out, so
+    // the address is rejected as not in the mapping instead of stopping the run.
+    if (newProvince === undefined || depot === undefined) continue;
     // All old wards of a new ward come from one old province (brief 2.1), so the first row
     // for a new ward fixes its depot and later rows for it agree.
     const newKey = keyOf(row.new_province, row.new_ward);
     let entry = byNew.get(newKey);
     if (!entry) {
-      entry = { newProvince: row.new_province, newWard: row.new_ward, depot: row.old_province };
+      entry = { newProvince, newWard: row.new_ward, depot };
       byNew.set(newKey, entry);
     }
     byOld.set(keyOf(row.old_province, row.old_district, row.old_ward), entry);
-    byOldProvince.set(keyOf(row.old_province), row.new_province);
+    byOldProvince.set(keyOf(row.old_province), newProvince);
   }
   return {
     findOld: (province, district, ward) => byOld.get(keyOf(province, district, ward)),
