@@ -17,7 +17,7 @@ const blocks = JSON.parse(readFileSync(join(BASE, 'examples/worked-examples.json
   orders: Order[];
   expected: QuoteLine[];
 }[];
-const cases = blocks.flatMap((b) => b.orders.map((order, i) => ({ order, line: b.expected[i]! })));
+const cases = blocks.flatMap((b) => b.orders.map((order, i) => ({ order, expected: b.expected[i]! })));
 
 const at = (province: string, locality: string): ResolvedAddress => ({
   province,
@@ -44,14 +44,14 @@ const AFTER_MERGER: Record<string, [ResolvedAddress, ResolvedAddress, Vehicle?]>
 };
 
 describe('worked examples, pricing columns', () => {
-  const quoted = cases.filter((c) => c.line.status === 'quoted');
+  const quoted = cases.filter((c) => c.expected.status === 'quoted');
 
   it('covers all 22 orders, 19 of them quoted', () => {
     expect(cases).toHaveLength(22);
     expect(quoted).toHaveLength(19);
   });
 
-  it.each(quoted)('$order.order_id', ({ order, line }) => {
+  it.each(quoted)('$order.order_id', ({ order, expected }) => {
     const [from, to, byDistance] = AFTER_MERGER[order.order_id] ?? [asGiven(order.from), asGiven(order.to)];
 
     expect(validateInput(order, data)).toBeNull();
@@ -61,17 +61,17 @@ describe('worked examples, pricing columns', () => {
     const fuel = surcharge(base, byDistance ?? data.fees.lanes[lane].vehicle, order.created_at, data);
 
     expect({ lane, chargeable_g, base, surcharge: fuel, total: total(base, fuel) }).toEqual({
-      lane: line.lane,
-      chargeable_g: line.chargeable_g,
-      base: line.base,
-      surcharge: line.surcharge,
-      total: line.total,
+      lane: expected.lane,
+      chargeable_g: expected.chargeable_g,
+      base: expected.base,
+      surcharge: expected.surcharge,
+      total: expected.total,
     });
   });
 
   it('rejects only order-0004; TOO_HEAVY and NO_ROUTE belong to later steps', () => {
     const reasons = cases
-      .filter((c) => c.line.status === 'rejected')
+      .filter((c) => c.expected.status === 'rejected')
       .map((c) => validateInput(c.order, data));
     expect(reasons).toEqual(['NO_PRICE_BOARD', null, null]);
   });
