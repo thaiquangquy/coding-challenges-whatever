@@ -1,18 +1,13 @@
 # Scale (AC-09)
 
-Unzip the 1M file first (it is gitignored): `gunzip -c ../load/orders-1m.jsonl.gz > ../load/orders-1m.jsonl`.
-
-Measured on Node 24, single process, warm `dist/`:
+`npm run bench:1m` unzips `../load/orders-1m.jsonl.gz` into the ignored `../load/orders-1m.jsonl`, builds first, then times only the run on Node 24 (single process):
 
 ```text
-$ /usr/bin/time -p sh -c './run.sh ../load/data < ../load/orders-1m.jsonl | wc -l'
-1000000
-real 10.71
-user 10.12
-sys 2.19
+$ npm run bench:1m
+orders=1000000 elapsed_ms=9971
 ```
 
-**1,000,000 orders in 10.7 s** (target < 60 s), writing 1,000,000 quote lines.
+**1,000,000 orders in 9.97 s** (target < 60 s), writing 1,000,000 quote lines. Input is read one line at a time, output is flushed in batches of 1,000 lines, the data set is loaded once, and distances are cached per depot pair.
 
 ## 20M/day on several machines
 
