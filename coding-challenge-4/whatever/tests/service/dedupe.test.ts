@@ -77,4 +77,39 @@ describe('engine duplicate handling (AC-08)', () => {
     // returns before pricing and dispatch: a duplicate takes no capacity.
     expect(engine.quote(order)).toEqual({ ...first, duplicate: true });
   });
+
+  it('re-emits a rejected first line with duplicate: true', () => {
+    const data = loadData(DATA);
+    const state = createRunState(data);
+    const first = rejected('order-dup-rejected', 'TOO_HEAVY');
+    state.seen.remember(first);
+
+    const engine = createEngine(data, state);
+    const order: Order = {
+      order_id: 'order-dup-rejected',
+      created_at: '2025-06-30',
+      from: { province: 'Bình Dương' },
+      to: { province: 'Hồ Chí Minh' },
+    };
+
+    expect(engine.quote(order)).toEqual({ ...first, duplicate: true });
+  });
+
+  it('keeps the first line when a repeated order_id has different contents', () => {
+    const data = loadData(DATA);
+    const state = createRunState(data);
+    const first = sampleQuote('order-dup-different');
+    state.seen.remember(first);
+
+    const engine = createEngine(data, state);
+    const order: Order = {
+      order_id: 'order-dup-different',
+      created_at: '2025-09-08',
+      weight_g: 999999,
+      from: { province: 'Hà Nội' },
+      to: { province: 'Cà Mau' },
+    };
+
+    expect(engine.quote(order)).toEqual({ ...first, duplicate: true });
+  });
 });
