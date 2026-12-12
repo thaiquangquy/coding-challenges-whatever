@@ -7,10 +7,19 @@ import {
   type Dispatched,
   type DispatchRequest,
 } from '../../src/dispatch/capacity.js';
-import type { Checked, ResolvedAddress } from '../../src/types.js';
+import type { Checked, DataSet, ResolvedAddress } from '../../src/types.js';
 
 const DATA = join(import.meta.dirname, '../../../data');
 const data = loadData(DATA);
+
+const fractionalCapacityData: DataSet = {
+  ...data,
+  capacityBoards: data.capacityBoards.map((board) =>
+    board.effective_from === '2025-06-01'
+      ? { ...board, motorbike_kg_per_day: { ...board.motorbike_kg_per_day, 'Hồ Chí Minh': 2.01 } }
+      : board,
+  ),
+};
 
 const address = (province: string, region = 'Nam'): ResolvedAddress => ({
   province,
@@ -126,5 +135,19 @@ describe('dispatch capacity ledger (AC-05)', () => {
     sent(dispatch(ledger, order({ origin: hoChiMinh, chargeable_g: 60000 }), data));
     const other = sent(dispatch(ledger, order({ origin: dongNai, chargeable_g: 40000 }), data));
     expect(other.pickup_date).toBe('2025-06-28');
+  });
+
+  it('treats a fractional-kg capacity as whole grams without float drift', () => {
+    const exact = sent(
+      dispatch(createLedger(fractionalCapacityData), order({ chargeable_g: 2010 }), fractionalCapacityData),
+    );
+    expect(exact.pickup_date).toBe('2025-06-28');
+
+    const over = dispatch(
+      createLedger(fractionalCapacityData),
+      order({ chargeable_g: 2011 }),
+      fractionalCapacityData,
+    );
+    expect(over).toEqual({ ok: false, reason: 'TOO_HEAVY' });
   });
 });
