@@ -16,10 +16,13 @@ const flushOutput = () => {
   outputBatch.length = 0;
 };
 
-for await (const inputLine of inputLines) {
-  if (inputLine.trim() === '') continue;
-  const order = JSON.parse(inputLine) as Order;
-  outputBatch.push(JSON.stringify(engine.quote(order)));
-  if (outputBatch.length >= 1000) flushOutput();
+try {
+  for await (const inputLine of inputLines) {
+    if (inputLine.trim() === '') continue;
+    const order = JSON.parse(inputLine) as Order;
+    outputBatch.push(JSON.stringify(engine.quote(order)));
+    if (outputBatch.length >= 1000) flushOutput();
+  }
+} finally {
+  flushOutput();
 }
-flushOutput();

@@ -150,4 +150,38 @@ describe('dispatch capacity ledger (AC-05)', () => {
     );
     expect(over).toEqual({ ok: false, reason: 'TOO_HEAVY' });
   });
+
+  it('rejects an order whose hub has no capacity instead of throwing', () => {
+    const result = dispatch(
+      createLedger(data),
+      order({ origin: address('Kiên Giang'), chargeable_g: 1000, created_at: '2025-06-30' }),
+      data,
+    );
+    expect(result).toEqual({ ok: false, reason: 'TOO_HEAVY' });
+  });
+
+  it('rejects instead of looping when a later board cannot fit the order', () => {
+    const baseBoard = data.capacityBoards[0]!;
+    const shrinking: DataSet = {
+      ...data,
+      capacityBoards: [
+        {
+          ...baseBoard,
+          effective_from: '2025-06-01',
+          motorbike_kg_per_day: { ...baseBoard.motorbike_kg_per_day, 'Hồ Chí Minh': 1 },
+        },
+        {
+          ...baseBoard,
+          effective_from: '2025-06-29',
+          motorbike_kg_per_day: { ...baseBoard.motorbike_kg_per_day, 'Hồ Chí Minh': 0 },
+        },
+      ],
+    };
+    const ledger = createLedger(shrinking);
+    sent(dispatch(ledger, order({ chargeable_g: 1000 }), shrinking));
+    expect(dispatch(ledger, order({ chargeable_g: 1000 }), shrinking)).toEqual({
+      ok: false,
+      reason: 'TOO_HEAVY',
+    });
+  });
 });

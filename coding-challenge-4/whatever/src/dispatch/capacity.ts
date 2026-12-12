@@ -66,14 +66,6 @@ function capacityGrams(
   return kilograms === undefined ? undefined : kilogramsToGrams(kilograms);
 }
 
-function requireCapacity(hubName: string, vehicle: Vehicle, pickupDay: IsoDate, dataSet: DataSet): number {
-  const grams = capacityGrams(hubName, vehicle, pickupDay, dataSet);
-  if (grams === undefined) {
-    throw new Error(`capacity.json: no ${vehicle} capacity for hub "${hubName}" on ${pickupDay}`);
-  }
-  return grams;
-}
-
 /** First day from created_at with room at the hub of that day; TOO_HEAVY is the last check. */
 export function dispatch(
   ledger: CapacityLedger,
@@ -85,8 +77,10 @@ export function dispatch(
 
   let pickupDay = created_at;
   let pickupHub = resolveHub(origin, vehicle, pickupDay, created_at);
-  let dailyCapacityGrams = requireCapacity(pickupHub, vehicle, pickupDay, dataSet);
-  if (chargeable_g > dailyCapacityGrams) return reject<Dispatched>('TOO_HEAVY');
+  let dailyCapacityGrams = capacityGrams(pickupHub, vehicle, pickupDay, dataSet);
+  if (dailyCapacityGrams === undefined || chargeable_g > dailyCapacityGrams) {
+    return reject<Dispatched>('TOO_HEAVY');
+  }
 
   for (;;) {
     let gramsTakenByDay = gramsTakenByHub.get(pickupHub);
@@ -104,6 +98,9 @@ export function dispatch(
     }
     pickupDay = addDays(pickupDay, 1);
     pickupHub = resolveHub(origin, vehicle, pickupDay, created_at);
-    dailyCapacityGrams = requireCapacity(pickupHub, vehicle, pickupDay, dataSet);
+    dailyCapacityGrams = capacityGrams(pickupHub, vehicle, pickupDay, dataSet);
+    if (dailyCapacityGrams === undefined || chargeable_g > dailyCapacityGrams) {
+      return reject<Dispatched>('TOO_HEAVY');
+    }
   }
 }
