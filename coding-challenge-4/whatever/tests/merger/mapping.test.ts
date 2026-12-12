@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { hasDistrict, indexMapping, newProvinceOf } from '../../src/merger/mapping.js';
+import { indexMapping, newProvinceOf } from '../../src/merger/mapping.js';
 import { exampleData } from '../support/data.js';
 
 const data = exampleData();
@@ -87,20 +87,5 @@ describe('newProvinceOf', () => {
 
   it('matches names through normalise()', () => {
     expect(newProvinceOf(data, 'Tỉnh Bình Dương')).toBe('Hồ Chí Minh');
-  });
-});
-
-describe('hasDistrict', () => {
-  it('is true for a real district', () => {
-    expect(hasDistrict({ province: 'Hồ Chí Minh', district: 'Quận 1' })).toBe(true);
-  });
-
-  it.each([
-    ['missing', { province: 'Hồ Chí Minh' }],
-    ['null', { province: 'Hồ Chí Minh', district: null }],
-    ['empty', { province: 'Hồ Chí Minh', district: '' }],
-    ['only spaces', { province: 'Hồ Chí Minh', district: '   ' }],
-  ])('is false when the district is %s', (_label, address) => {
-    expect(hasDistrict(address)).toBe(false);
   });
 });

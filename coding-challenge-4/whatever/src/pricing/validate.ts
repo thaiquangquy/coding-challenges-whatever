@@ -1,13 +1,9 @@
 // Owner: A (Pricing). AC-04.
+import { hasDistrict } from '../core/address.js';
 import { boardOn } from '../core/boards.js';
 import { isOnOrAfter } from '../core/dates.js';
 import { normalise } from '../core/normalise.js';
 import type { Address, DataSet, Order, Reason } from '../types.js';
-
-/** False for the new address format: district absent, null, empty or only spaces. */
-export function hasDistrict(address: Address): boolean {
-  return address.district != null && normalise(address.district) !== '';
-}
 
 const isPositiveWhole = (value: unknown): boolean => Number.isInteger(value) && (value as number) > 0;
 
