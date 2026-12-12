@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { normalise } from '../../src/core/normalise.js';
 import { resolveAddresses, type ResolvedPair } from '../../src/merger/convert.js';
-import type { Checked, DataSet } from '../../src/types.js';
+import type { Checked, DataSet, MappingRow } from '../../src/types.js';
 import { exampleData } from '../support/data.js';
 import { neu, old, order } from '../support/orders.js';
 
@@ -192,6 +192,67 @@ describe('resolveAddresses from the merger date: rejections', () => {
   it('rejects on to when from is fine', () => {
     expect(reason(resolveAddresses(order('2025-07-07', benNghe, unknownNew), data))).toBe(
       'UNKNOWN_NEW_ADDRESS',
+    );
+  });
+});
+
+describe('resolveAddresses never stops the run on data names', () => {
+  const reason = (r: Checked<ResolvedPair>) => (r.ok ? 'resolved' : r.reason);
+  const hoiAn = old('Quảng Nam', 'Hội An', 'Minh An');
+  /** The example data with the mapping rows rewritten. */
+  const withMapping = (edit: (row: MappingRow) => MappingRow): DataSet => ({
+    ...data,
+    mapping: data.mapping.map(edit),
+  });
+  /** The example data with one province left out of regions.json. */
+  const withoutRegion = (province: string): DataSet => ({
+    ...data,
+    regions: Object.fromEntries(Object.entries(data.regions).filter(([name]) => name !== province)),
+  });
+
+  it('gives the canonical province, region and depot when mapping.csv spells a province another way', () => {
+    const spelled = withMapping((r) => ({
+      ...r,
+      old_province: `Tỉnh ${r.old_province}`,
+      new_province: `TP ${r.new_province}`,
+    }));
+    const { from } = resolved(resolveAddresses(order('2025-07-07', phuCuong, benNghe), spelled));
+    expect(from).toEqual({
+      province: 'Hồ Chí Minh',
+      region: 'Nam',
+      localityKey: normalise('Thủ Dầu Một'),
+      depot: 'Bình Dương',
+    });
+  });
+
+  it('rejects with the mapping reasons when the new province has no region', () => {
+    const noRegion = withoutRegion('Đà Nẵng');
+    expect(reason(resolveAddresses(order('2025-07-07', hoiAn, benNghe), noRegion))).toBe('UNKNOWN_WARD');
+    expect(reason(resolveAddresses(order('2025-07-07', neu('Đà Nẵng', 'Hội An'), benNghe), noRegion))).toBe(
+      'UNKNOWN_NEW_ADDRESS',
+    );
+  });
+
+  it('rejects with the mapping reasons when the new province is not in provinces.json', () => {
+    const unknown = withMapping((r) =>
+      r.new_province === 'Đà Nẵng' ? { ...r, new_province: 'Đà Nẵng Mới' } : r,
+    );
+    expect(reason(resolveAddresses(order('2025-07-07', hoiAn, benNghe), unknown))).toBe('UNKNOWN_WARD');
+    expect(
+      reason(resolveAddresses(order('2025-07-07', neu('Đà Nẵng Mới', 'Hội An'), benNghe), unknown)),
+    ).toBe('UNKNOWN_NEW_ADDRESS');
+  });
+
+  it('rejects an unknown province before the merger with UNKNOWN_PROVINCE, from first', () => {
+    const nowhere = old('Không Có', 'Quận 1', 'Bến Nghé');
+    expect(reason(resolveAddresses(order('2025-06-30', nowhere, benNghe), data))).toBe('UNKNOWN_PROVINCE');
+    expect(reason(resolveAddresses(order('2025-06-30', benNghe, nowhere), data))).toBe('UNKNOWN_PROVINCE');
+  });
+
+  it('rejects a province with no region before the merger with UNKNOWN_PROVINCE', () => {
+    const noRegion = withoutRegion('Hồ Chí Minh');
+    expect(reason(resolveAddresses(order('2025-06-30', phuCuong, benNghe), noRegion))).toBe(
+      'UNKNOWN_PROVINCE',
     );
   });
 });
