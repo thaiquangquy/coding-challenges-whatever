@@ -21,8 +21,8 @@ const blocks = JSON.parse(
 ) as WorkedExampleBlock[];
 
 describe('worked examples, end to end', () => {
-  it('has 22 blocks', () => {
-    expect(blocks).toHaveLength(22);
+  it('has 22 orders', () => {
+    expect(blocks.reduce((n, block) => n + block.orders.length, 0)).toBe(22);
   });
 
   it.each(blocks.map((block) => [block.name, block] as const))('%s', (_name, block) => {
