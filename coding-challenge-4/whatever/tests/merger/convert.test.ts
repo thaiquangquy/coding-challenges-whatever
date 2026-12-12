@@ -146,3 +146,52 @@ describe('resolveAddresses from the merger date: new-format addresses', () => {
     expect(from.localityKey).toBe(normalise('Sài Gòn'));
   });
 });
+
+describe('resolveAddresses from the merger date: rejections', () => {
+  const laiThieu = old('Bình Dương', 'Thuận An', 'Lái Thiêu');
+  const unknownNew = neu('Hồ Chí Minh', 'Không Có');
+  const reason = (r: Checked<ResolvedPair>) => (r.ok ? 'resolved' : r.reason);
+
+  it('rejects an old-format address that is not a row of the mapping with UNKNOWN_WARD', () => {
+    expect(reason(resolveAddresses(order('2025-07-07', laiThieu, benNghe), data))).toBe('UNKNOWN_WARD');
+  });
+
+  it('rejects an old-format address with no ward with UNKNOWN_WARD', () => {
+    const noWard = { province: 'Hồ Chí Minh', district: 'Quận 1' };
+    expect(reason(resolveAddresses(order('2025-07-07', noWard, benNghe), data))).toBe('UNKNOWN_WARD');
+  });
+
+  it('rejects an old address in a province the mapping never names with UNKNOWN_WARD', () => {
+    const longAn = old('Long An', 'Tân An', 'Phường 1');
+    expect(reason(resolveAddresses(order('2025-07-07', benNghe, longAn), data))).toBe('UNKNOWN_WARD');
+  });
+
+  it('rejects a new-format address that is not in the mapping with UNKNOWN_NEW_ADDRESS', () => {
+    expect(reason(resolveAddresses(order('2025-07-07', unknownNew, benNghe), data))).toBe(
+      'UNKNOWN_NEW_ADDRESS',
+    );
+  });
+
+  it('rejects a new-format address with no ward with UNKNOWN_NEW_ADDRESS', () => {
+    const noWard = { province: 'Hồ Chí Minh' };
+    expect(reason(resolveAddresses(order('2025-07-07', noWard, benNghe), data))).toBe('UNKNOWN_NEW_ADDRESS');
+  });
+
+  it('rejects a retired province written in the new format with UNKNOWN_NEW_ADDRESS', () => {
+    const retired = neu('Bình Dương', 'Phú Cường');
+    expect(reason(resolveAddresses(order('2025-07-07', retired, benNghe), data))).toBe('UNKNOWN_NEW_ADDRESS');
+  });
+
+  it('checks from before to', () => {
+    expect(reason(resolveAddresses(order('2025-07-07', unknownNew, laiThieu), data))).toBe(
+      'UNKNOWN_NEW_ADDRESS',
+    );
+    expect(reason(resolveAddresses(order('2025-07-07', laiThieu, unknownNew), data))).toBe('UNKNOWN_WARD');
+  });
+
+  it('rejects on to when from is fine', () => {
+    expect(reason(resolveAddresses(order('2025-07-07', benNghe, unknownNew), data))).toBe(
+      'UNKNOWN_NEW_ADDRESS',
+    );
+  });
+});
