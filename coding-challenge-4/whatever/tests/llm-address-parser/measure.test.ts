@@ -1,9 +1,9 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { placeNames } from '../../bonus/check-address.js';
-import { countGrades, gradeOf, type LabelledMessage } from '../../bonus/measure.js';
-import { readWithRules } from '../../bonus/rules-reader.js';
-import type { ParseResult } from '../../bonus/to-order.js';
+import { placeNames } from '../../llm-address-parser/check-address.js';
+import { countGrades, gradeOf, type LabelledMessage } from '../../llm-address-parser/measure.js';
+import { readWithRules } from '../../llm-address-parser/rules-reader.js';
+import type { ParseResult } from '../../llm-address-parser/to-order.js';
 import type { Address, Order } from '../../src/types.js';
 import { exampleData } from '../support/data.js';
 import { neu, old } from '../support/orders.js';
@@ -82,7 +82,7 @@ it('countGrades counts every grade', () => {
 });
 
 describe('messages.json', () => {
-  const messages = JSON.parse(readFileSync('bonus/messages.json', 'utf8')) as LabelledMessage[];
+  const messages = JSON.parse(readFileSync('llm-address-parser/messages.json', 'utf8')) as LabelledMessage[];
 
   it('has 50 messages with their own ids', () => {
     expect(messages).toHaveLength(50);

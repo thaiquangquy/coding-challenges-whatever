@@ -1,4 +1,4 @@
 node_modules/
 dist/
-dist-bonus/
+dist-llm-address-parser/
 coverage/

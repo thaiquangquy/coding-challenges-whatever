@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { ReadAddress } from '../../bonus/check-address.js';
-import { toOrder, type ReadMessage } from '../../bonus/to-order.js';
+import type { ReadAddress } from '../../llm-address-parser/check-address.js';
+import { toOrder, type ReadMessage } from '../../llm-address-parser/to-order.js';
 import { createEngine } from '../../src/engine.js';
 import type { DataSet } from '../../src/types.js';
 import { exampleData } from '../support/data.js';

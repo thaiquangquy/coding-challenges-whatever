@@ -11,7 +11,7 @@ try {
   const { date, dataDir } = readArgs(process.argv.slice(2), USAGE);
   const port = Number(process.env.PORT ?? 4004);
   // npm runs scripts from the package folder, so the page is read from there.
-  const page = readFileSync('bonus/page.html', 'utf8');
+  const page = readFileSync('llm-address-parser/page.html', 'utf8');
   const server = createChatServer(loadData(dataDir), date, readMessage, page);
   server.on('error', (error) => {
     console.error(error.message);

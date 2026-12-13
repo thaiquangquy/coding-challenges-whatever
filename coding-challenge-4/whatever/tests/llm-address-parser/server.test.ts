@@ -1,8 +1,8 @@
 import { request, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createChatServer, type PageState } from '../../bonus/server.js';
-import type { ReadMessage } from '../../bonus/to-order.js';
+import { createChatServer, type PageState } from '../../llm-address-parser/server.js';
+import type { ReadMessage } from '../../llm-address-parser/to-order.js';
 import { exampleData } from '../support/data.js';
 
 const COMPLETE: ReadMessage = {

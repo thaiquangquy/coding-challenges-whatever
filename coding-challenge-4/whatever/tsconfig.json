@@ -16,5 +16,5 @@
     "rootDir": ".",
     "noEmit": true
   },
-  "include": ["src", "bonus", "tests", "vitest.config.ts"]
+  "include": ["src", "llm-address-parser", "tests", "vitest.config.ts"]
 }

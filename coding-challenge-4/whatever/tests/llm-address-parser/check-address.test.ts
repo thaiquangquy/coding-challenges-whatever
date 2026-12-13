@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { closePlaces, findPlaces, newNameOf, placeNames } from '../../bonus/check-address.js';
+import { closePlaces, findPlaces, newNameOf, placeNames } from '../../llm-address-parser/check-address.js';
 import type { Address, DataSet } from '../../src/types.js';
 import { exampleData } from '../support/data.js';
 import { neu, old } from '../support/orders.js';

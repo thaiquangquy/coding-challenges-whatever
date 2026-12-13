@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { readMessage } from '../../bonus/read-message.js';
+import { readMessage } from '../../llm-address-parser/read-message.js';
 
 const ANSWER = {
   from: { ward: 'Phú Cường', district: 'Thủ Dầu Một', province: 'Bình Dương' },

@@ -1,8 +1,8 @@
 {
   "extends": "./tsconfig.json",
   "compilerOptions": {
-    "outDir": "dist-bonus",
+    "outDir": "dist-llm-address-parser",
     "noEmit": false
   },
-  "include": ["src", "bonus"]
+  "include": ["src", "llm-address-parser"]
 }

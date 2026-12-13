@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
-import { placeNames } from '../../bonus/check-address.js';
-import { parse } from '../../bonus/parse.js';
-import type { ReadMessage } from '../../bonus/to-order.js';
+import { placeNames } from '../../llm-address-parser/check-address.js';
+import { parse } from '../../llm-address-parser/parse.js';
+import type { ReadMessage } from '../../llm-address-parser/to-order.js';
 import { EXAMPLE_DATA_DIR, exampleData } from '../support/data.js';
 
 const READ: ReadMessage = {

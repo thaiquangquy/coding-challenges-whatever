@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
-import { createChat } from '../../bonus/chat.js';
-import { placeNames } from '../../bonus/check-address.js';
-import type { ReadMessage } from '../../bonus/to-order.js';
+import { createChat } from '../../llm-address-parser/chat.js';
+import { placeNames } from '../../llm-address-parser/check-address.js';
+import type { ReadMessage } from '../../llm-address-parser/to-order.js';
 import { exampleData } from '../support/data.js';
 
 const COMPLETE: ReadMessage = {
