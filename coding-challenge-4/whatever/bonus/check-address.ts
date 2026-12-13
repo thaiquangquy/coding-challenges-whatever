@@ -1,3 +1,5 @@
+// Step 3: look up what Haiku read in mapping.csv. Haiku is never trusted: a name must be in the data.
+import { normalise } from '../src/core/normalise.js';
 import type { Address, DataSet, IsoDate } from '../src/types.js';
 
 /** An address as Haiku read it. Null means the shop did not write that part. */
@@ -7,7 +9,39 @@ export interface ReadAddress {
   province: string | null;
 }
 
-/** Every place in mapping.csv that fits what the shop wrote. */
-export function findPlaces(_read: ReadAddress, _created_at: IsoDate, _data: DataSet): Address[] {
-  throw new Error('not implemented');
+/**
+ * Every place in mapping.csv that fits what the shop wrote.
+ * One place: we are sure. None or several: the shop must be asked.
+ */
+export function findPlaces(read: ReadAddress, created_at: IsoDate, data: DataSet): Address[] {
+  const ward = normalise(read.ward ?? '');
+  const district = normalise(read.district ?? '');
+  const province = normalise(read.province ?? '');
+  if (ward === '') return []; // A district or a province alone covers many wards.
+
+  /** A part the shop left out fits any name. */
+  const fits = (wanted: string, name: string) => wanted === '' || wanted === normalise(name);
+  const merged = created_at >= data.mergerDate;
+  const places = new Map<string, Address>();
+
+  // New addresses: only from the merger date on, and they have no district.
+  if (merged && district === '') {
+    for (const row of data.mapping) {
+      if (ward !== normalise(row.new_ward) || !fits(province, row.new_province)) continue;
+      places.set(`${row.new_province}|${row.new_ward}`, { ward: row.new_ward, province: row.new_province });
+    }
+  }
+
+  // Old addresses: still allowed after the merger (AC-07).
+  for (const row of data.mapping) {
+    if (ward !== normalise(row.old_ward)) continue;
+    if (!fits(district, row.old_district) || !fits(province, row.old_province)) continue;
+    // After the merger, an old ward and the new ward it became are the same place, so keep one.
+    const id = merged
+      ? `${row.new_province}|${row.new_ward}`
+      : `${row.old_province}|${row.old_district}|${row.old_ward}`;
+    if (places.has(id)) continue;
+    places.set(id, { ward: row.old_ward, district: row.old_district, province: row.old_province });
+  }
+  return [...places.values()];
 }
