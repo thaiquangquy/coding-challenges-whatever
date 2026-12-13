@@ -163,3 +163,61 @@ describe('toOrder: misspelled addresses', () => {
     expect(result).toEqual({ questions: [ASK, 'Kiện hàng nặng bao nhiêu ạ?'] });
   });
 });
+
+describe('toOrder: the place Haiku thinks the shop means', () => {
+  const HANG_BAC_NAME = 'Hàng Bạc, Hoàn Kiếm, Hà Nội';
+  const from = (written: string | null, address: ReadAddress, ...places: string[]) =>
+    parse({ from: { ...address, written, places }, to: BEN_NGHE, weight_g: 500 });
+
+  it('suggests it, far beyond a letter or two, and says which words it came from', () => {
+    const result = from('hag bacccc', read('Hag Bacccc', 'Hoàn Kiếm', 'Hà Nội'), HANG_BAC_NAME);
+    expect(result).toMatchObject({
+      questions: [`Em hiểu địa chỉ lấy hàng "hag bacccc" là ${HANG_BAC_NAME}, đúng không ạ?`],
+      guess: { from: old('Hà Nội', 'Hoàn Kiếm', 'Hàng Bạc') },
+    });
+    expect(result).not.toHaveProperty('order');
+  });
+
+  it('suggests the ward of a landmark', () => {
+    const result = from('chợ bến thành', read(null, 'Quận 1', null), 'Bến Thành, Quận 1, Hồ Chí Minh');
+    expect(result).toMatchObject({ guess: { from: old('Hồ Chí Minh', 'Quận 1', 'Bến Thành') } });
+  });
+
+  it('asks when Haiku corrected the name by itself', () => {
+    expect(from('hàn bạc', HANG_BAC, HANG_BAC_NAME)).toMatchObject({
+      questions: [`Em hiểu địa chỉ lấy hàng "hàn bạc" là ${HANG_BAC_NAME}, đúng không ạ?`],
+    });
+  });
+
+  it.each(['Hàng Bạc', 'hang bac', 'P. hang bạc'])('is sure when the shop wrote "%s"', (written) => {
+    expect(from(written, HANG_BAC, HANG_BAC_NAME)).toHaveProperty('order');
+  });
+
+  it('asks which one when several may be meant', () => {
+    const hangDao = 'Hàng Đào, Hoàn Kiếm, Hà Nội';
+    const result = from('hàng bào', read('Hàng Đào', 'Hoàn Kiếm', 'Hà Nội'), HANG_BAC_NAME, hangDao);
+    expect(result).toEqual({
+      questions: [`Địa chỉ lấy hàng "hàng bào" là nơi nào ạ: ${hangDao} hay ${HANG_BAC_NAME}?`],
+    });
+  });
+
+  it('never takes a place that is not in the data', () => {
+    const hangGai = read('Hàng Gai', 'Hoàn Kiếm', 'Hà Nội');
+    expect(from('hàng gai', hangGai, 'Hàng Gai, Hoàn Kiếm, Hà Nội')).toEqual({
+      questions: [
+        'Em không tìm thấy địa chỉ lấy hàng "Hàng Gai, Hoàn Kiếm, Hà Nội". Anh/chị kiểm tra lại giúp em ạ?',
+      ],
+    });
+  });
+
+  it('still asks for the ward when the shop wrote only a district, whatever Haiku chose', () => {
+    expect(from(null, read(null, 'Hoàn Kiếm', 'Hà Nội'), HANG_BAC_NAME)).toEqual({
+      questions: ['Địa chỉ lấy hàng ở Hoàn Kiếm, Hà Nội thuộc phường/xã nào ạ?'],
+    });
+  });
+
+  it('takes an old and a new name of one place as one suggestion', () => {
+    const names = ['Bến Thành, Quận 1, Hồ Chí Minh', 'Bến Thành, Hồ Chí Minh'];
+    expect(from('bếnn thànk', read('Bếnn Thànk', null, null), ...names)).toHaveProperty('guess');
+  });
+});

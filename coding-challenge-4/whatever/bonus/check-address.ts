@@ -11,6 +11,19 @@ export interface ReadAddress {
   province: string | null;
 }
 
+/** An address with Haiku's own match: the shop's exact words, and the places they may mean. */
+export interface HeardAddress extends ReadAddress {
+  /** The shop's own letters for the ward, or a landmark. Null when there is only a district or a province. */
+  written?: string | null;
+  /** Names from placeNames(). Haiku chose them, so they are checked and the shop must agree. */
+  places?: string[];
+}
+
+/** Every place an order of this date may use, as Haiku is shown them. */
+export function placeNames(_created_at: IsoDate, _data: DataSet): string[] {
+  return [];
+}
+
 /**
  * Every place in mapping.csv that fits what the shop wrote.
  * One place: we are sure. None or several: the shop must be asked.

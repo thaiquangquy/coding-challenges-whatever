@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { createChat } from '../../bonus/chat.js';
+import { placeNames } from '../../bonus/check-address.js';
 import type { ReadMessage } from '../../bonus/to-order.js';
 import { exampleData } from '../support/data.js';
 
@@ -26,6 +27,7 @@ const chatWith = (...answers: (ReadMessage | Error)[]) => {
   return { read, chat, reply };
 };
 
+const PLACES = placeNames('2025-07-07', exampleData());
 const CONFIRM = 'Thông tin này đúng chưa ạ?';
 
 describe('chat', () => {
@@ -59,6 +61,7 @@ describe('chat', () => {
     const second = await reply('à đổi giao tới hàng đào nha');
     expect(read).toHaveBeenLastCalledWith(
       `Shop: first\nAssistant: ${first}\nShop: à đổi giao tới hàng đào nha`,
+      PLACES,
     );
     expect(second).toContain('Hàng Đào, Hoàn Kiếm, Hà Nội');
     expect(second).toContain(CONFIRM);
@@ -123,7 +126,7 @@ describe('chat', () => {
     await chat.say('first');
     await chat.say('ok');
     expect(await reply('second')).toContain('2.500 g');
-    expect(read).toHaveBeenLastCalledWith('Shop: second');
+    expect(read).toHaveBeenLastCalledWith('Shop: second', PLACES);
     // A reused order_id would repeat the first quote (AC-08).
     expect((await chat.say('ok')).quote).toMatchObject({ order_id: 'chat-2', duplicate: false });
   });
@@ -133,7 +136,7 @@ describe('chat', () => {
     await chat.say('first');
     expect(await reply('ok')).toContain('quá nặng');
     await chat.say('second');
-    expect(read).toHaveBeenLastCalledWith('Shop: second');
+    expect(read).toHaveBeenLastCalledWith('Shop: second', PLACES);
   });
 
   it('survives an error from Haiku and lets the shop send the message again', async () => {
@@ -141,7 +144,7 @@ describe('chat', () => {
     await reply('first');
     expect(await reply('ben thanh')).toContain('no network');
     expect(await reply('ben thanh')).toContain(CONFIRM);
-    expect(read).toHaveBeenLastCalledWith(`Shop: first\nAssistant: ${ASK_WARD}\nShop: ben thanh`);
+    expect(read).toHaveBeenLastCalledWith(`Shop: first\nAssistant: ${ASK_WARD}\nShop: ben thanh`, PLACES);
   });
 
   it('returns what Haiku has read while the order is not complete', async () => {
@@ -164,6 +167,6 @@ describe('chat', () => {
     await chat.say('first');
     chat.reset();
     expect(await chat.say('ok')).toMatchObject({ quote: null });
-    expect(read).toHaveBeenLastCalledWith('Shop: ok');
+    expect(read).toHaveBeenLastCalledWith('Shop: ok', PLACES);
   });
 });

@@ -37,6 +37,7 @@ const ANSWER = {
 
 export async function readMessage(
   message: string,
+  _places: string[],
   client: Anthropic = new Anthropic(),
 ): Promise<ReadMessage> {
   const reply = await client.messages.create({

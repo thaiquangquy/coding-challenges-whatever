@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { closePlaces, findPlaces, newNameOf } from '../../bonus/check-address.js';
+import { closePlaces, findPlaces, newNameOf, placeNames } from '../../bonus/check-address.js';
 import type { Address, DataSet } from '../../src/types.js';
 import { exampleData } from '../support/data.js';
 import { neu, old } from '../support/orders.js';
@@ -136,5 +136,20 @@ describe('closePlaces', () => {
     ['no ward', null, 'Hoàng Kim', 'Hà Nội'],
   ])('does not suggest anything for %s', (_name, ward, district, province) => {
     expect(close(ward, district, province)).toEqual([]);
+  });
+});
+
+describe('placeNames', () => {
+  it('lists only old addresses before the merger, and both kinds from it', () => {
+    const before = placeNames('2025-06-30', exampleData());
+    const after = placeNames('2025-07-01', exampleData());
+    expect(before).toContain('Bến Nghé, Quận 1, Hồ Chí Minh');
+    expect(before).not.toContain('Sài Gòn, Hồ Chí Minh');
+    expect(after).toEqual(expect.arrayContaining([...before, 'Sài Gòn, Hồ Chí Minh']));
+  });
+
+  it('names a place once when several old wards became it', () => {
+    const after = placeNames(AFTER, exampleData());
+    expect(after.filter((name) => name === 'Tân Hưng, Hồ Chí Minh')).toHaveLength(1);
   });
 });

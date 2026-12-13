@@ -19,15 +19,22 @@ const fake = (stop_reason: string, text: string) => {
 describe('readMessage', () => {
   it('sends the message to Haiku 5.5 and returns its answer', async () => {
     const { create, client } = fake('end_turn', JSON.stringify(ANSWER));
-    await expect(readMessage('1.5kg từ Phú Cường', client)).resolves.toEqual(ANSWER);
+    await expect(readMessage('1.5kg từ Phú Cường', [], client)).resolves.toEqual(ANSWER);
     expect(create.mock.calls[0]![0]).toMatchObject({
       model: 'claude-haiku-5-5',
       messages: [{ role: 'user', content: '1.5kg từ Phú Cường' }],
     });
   });
 
+  it('shows Haiku the places it may choose from', async () => {
+    const { create, client } = fake('end_turn', JSON.stringify(ANSWER));
+    await readMessage('x', ['Hàng Bạc, Hoàn Kiếm, Hà Nội', 'Sài Gòn, Hồ Chí Minh'], client);
+    const { system } = create.mock.calls[0]![0];
+    expect(system).toContain('Hàng Bạc, Hoàn Kiếm, Hà Nội\nSài Gòn, Hồ Chí Minh');
+  });
+
   it.each(['max_tokens', 'refusal'])('fails clearly when Haiku stops with %s', async (reason) => {
     const { client } = fake(reason, '{"from":');
-    await expect(readMessage('x', client)).rejects.toThrow(reason);
+    await expect(readMessage('x', [], client)).rejects.toThrow(reason);
   });
 });

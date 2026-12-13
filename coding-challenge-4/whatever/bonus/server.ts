@@ -29,7 +29,7 @@ const MAX_BODY = 10_000;
 export function createChatServer(
   data: DataSet,
   date: IsoDate,
-  read: (conversation: string) => Promise<ReadMessage>,
+  read: (conversation: string, places: string[]) => Promise<ReadMessage>,
   page: string,
 ): Server {
   const chat = createChat(data, date, read);

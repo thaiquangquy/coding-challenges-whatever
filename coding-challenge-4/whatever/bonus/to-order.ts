@@ -1,11 +1,11 @@
 // Step 4: turn what Haiku read into a complete order, or into every question for the shop at once.
 import type { Address, DataSet, IsoDate, Order } from '../src/types.js';
-import { closePlaces, findPlaces, type ReadAddress } from './check-address.js';
+import { closePlaces, findPlaces, type HeardAddress, type ReadAddress } from './check-address.js';
 
 /** Haiku's answer for one message. Null means the shop did not write it. */
 export interface ReadMessage {
-  from: ReadAddress;
-  to: ReadAddress;
+  from: HeardAddress;
+  to: HeardAddress;
   weight_g: number | null;
   length_cm: number | null;
   width_cm: number | null;

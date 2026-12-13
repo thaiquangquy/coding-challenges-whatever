@@ -1,7 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
+import { placeNames } from '../../bonus/check-address.js';
 import { parse } from '../../bonus/parse.js';
 import type { ReadMessage } from '../../bonus/to-order.js';
-import { EXAMPLE_DATA_DIR } from '../support/data.js';
+import { EXAMPLE_DATA_DIR, exampleData } from '../support/data.js';
 
 const READ: ReadMessage = {
   from: { ward: 'Phú Cường', district: 'Thủ Dầu Một', province: 'Bình Dương' },
@@ -18,7 +19,7 @@ describe('parse command', () => {
   it('prints one order line for run.sh', async () => {
     const read = haiku();
     const result = await parse([...ARGS, '1.5kg từ Phú Cường'], read);
-    expect(read).toHaveBeenCalledWith('1.5kg từ Phú Cường');
+    expect(read).toHaveBeenCalledWith('1.5kg từ Phú Cường', placeNames('2025-07-07', exampleData()));
     expect(result).toMatchObject({ code: 0, stderr: '' });
     expect(result.stdout).not.toContain('\n');
     expect(JSON.parse(result.stdout)).toEqual({

@@ -14,13 +14,13 @@ const USAGE = 'Usage: npm run -s parse -- --date YYYY-MM-DD [--id chat-1] [--dat
 
 export async function parse(
   args: string[],
-  read: (message: string) => Promise<ReadMessage>,
+  read: (message: string, places: string[]) => Promise<ReadMessage>,
 ): Promise<Outcome> {
   try {
     const { message, date, id, dataDir } = readArgs(args, USAGE);
     if (message === '') throw new Error(USAGE);
     const data = loadData(dataDir);
-    const result = toOrder(await read(message), id, date, data);
+    const result = toOrder(await read(message, []), id, date, data);
     if ('order' in result) return { code: 0, stdout: JSON.stringify(result.order), stderr: '' };
     // Questions go to stderr, so a pipe into run.sh carries only orders.
     return { code: 2, stdout: '', stderr: result.questions.join('\n') };

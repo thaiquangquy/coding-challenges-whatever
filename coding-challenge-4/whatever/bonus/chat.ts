@@ -23,7 +23,7 @@ export interface Turn {
 export function createChat(
   data: DataSet,
   created_at: IsoDate,
-  read: (conversation: string) => Promise<ReadMessage>,
+  read: (conversation: string, places: string[]) => Promise<ReadMessage>,
 ): Chat {
   const engine = createEngine(data); // One engine per session, so hubs fill up across its orders.
   let orderNumber = 1;
@@ -49,7 +49,7 @@ export function createChat(
       const conversation = [...lines, `Shop: ${text}`];
       let found: ReadMessage;
       try {
-        found = await read(conversation.join('\n'));
+        found = await read(conversation.join('\n'), []);
       } catch (error) {
         // The line is not kept, so the shop can simply send it again.
         const reply = `Em chưa đọc được tin nhắn, anh/chị gửi lại giúp em ạ. (${(error as Error).message})`;
