@@ -10,10 +10,6 @@ How the team used AI assistants. This log was put together on 13 Dec from commit
 | Jessica | A: pricing | Claude Code. Most commits carry the same line |
 | Aden | C: dispatch and service | No such line on the commits |
 
-> **TODO (Aden):** say whether you used an assistant, which one, what you asked it and how you checked it.
->
-> **TODO (Jessica):** add what you asked it, how you checked it and one mistake it made.
-
 ## Planning (Quy)
 
 | Step | Given to the assistant | It produced | Check |
