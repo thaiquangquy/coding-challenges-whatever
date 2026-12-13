@@ -1,7 +1,8 @@
 // A chat session: ask until the order is complete, repeat it, and quote it after a yes.
 import { createEngine } from '../src/engine.js';
 import type { DataSet, IsoDate, Order, QuoteLine, Reason } from '../src/types.js';
-import { toOrder, write, type ReadMessage } from './to-order.js';
+import { placeNames, write } from './check-address.js';
+import { toOrder, type ReadMessage } from './to-order.js';
 
 export interface Chat {
   /** Takes what the shop typed and returns the reply with the structured values behind it. */
@@ -26,6 +27,7 @@ export function createChat(
   read: (conversation: string, places: string[]) => Promise<ReadMessage>,
 ): Chat {
   const engine = createEngine(data); // One engine per session, so hubs fill up across its orders.
+  const places = placeNames(created_at, data);
   let orderNumber = 1;
   let lines: string[] = []; // The conversation about the current order.
   let pending: { order: Order; read: ReadMessage } | null = null; // Complete, waiting for a yes.
@@ -49,7 +51,7 @@ export function createChat(
       const conversation = [...lines, `Shop: ${text}`];
       let found: ReadMessage;
       try {
-        found = await read(conversation.join('\n'), []);
+        found = await read(conversation.join('\n'), places);
       } catch (error) {
         // The line is not kept, so the shop can simply send it again.
         const reply = `Em chưa đọc được tin nhắn, anh/chị gửi lại giúp em ạ. (${(error as Error).message})`;

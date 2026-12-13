@@ -1,6 +1,7 @@
 // Step 5: message -> Haiku reads -> code checks -> an order line for run.sh, or questions for the shop.
 import { loadData } from '../src/data/load.js';
 import { readArgs } from './args.js';
+import { placeNames } from './check-address.js';
 import { toOrder, type ReadMessage } from './to-order.js';
 
 /** What the command prints and its exit code: 0 an order, 2 questions, 1 an error. */
@@ -20,7 +21,7 @@ export async function parse(
     const { message, date, id, dataDir } = readArgs(args, USAGE);
     if (message === '') throw new Error(USAGE);
     const data = loadData(dataDir);
-    const result = toOrder(await read(message, []), id, date, data);
+    const result = toOrder(await read(message, placeNames(date, data)), id, date, data);
     if ('order' in result) return { code: 0, stdout: JSON.stringify(result.order), stderr: '' };
     // Questions go to stderr, so a pipe into run.sh carries only orders.
     return { code: 2, stdout: '', stderr: result.questions.join('\n') };

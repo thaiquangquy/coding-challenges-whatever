@@ -4,6 +4,16 @@ import { normalise } from '../src/core/normalise.js';
 const fold = (name: string): string =>
   normalise(name).normalize('NFD').replace(/\p{M}/gu, '').replace(/đ/g, 'd');
 
+/** Whether the shop wrote this name, with or without its accents. A wrong accent is another name. */
+export function isSameName(written: string, name: string): boolean {
+  const words = normalise(written).split(' ');
+  const wanted = normalise(name).split(' ');
+  return (
+    words.length === wanted.length &&
+    words.every((word, i) => word === wanted[i] || word === fold(wanted[i]!))
+  );
+}
+
 /** Whether one name is probably a misspelling of the other. Good for a suggestion, not for a match. */
 export function isClose(a: string, b: string): boolean {
   const [x, y] = [fold(a), fold(b)];

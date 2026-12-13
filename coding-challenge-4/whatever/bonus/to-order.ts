@@ -1,6 +1,15 @@
 // Step 4: turn what Haiku read into a complete order, or into every question for the shop at once.
 import type { Address, DataSet, IsoDate, Order } from '../src/types.js';
-import { closePlaces, findPlaces, type HeardAddress, type ReadAddress } from './check-address.js';
+import {
+  chosenPlaces,
+  closePlaces,
+  findPlaces,
+  withoutRepeats,
+  write,
+  type HeardAddress,
+  type ReadAddress,
+} from './check-address.js';
+import { isSameName } from './close-name.js';
 
 /** Haiku's answer for one message. Null means the shop did not write it. */
 export interface ReadMessage {
@@ -48,18 +57,30 @@ export function toOrder(
   return questions.length === 0 ? { order } : { questions, guess: order };
 }
 
-/** The places that fit an address. Not sure: none, several, or only misspelled names fit. */
+/** The places an address may mean. Not sure: the shop must choose, agree or write it again. */
 interface Located {
   places: Address[];
   sure: boolean;
-  /** The places only have close names, so they are a suggestion. */
-  suggested: boolean;
+  /** The shop's words, when they are not simply the name of the place. */
+  heard?: string;
+  /** Haiku found nothing, and these names only look alike. */
+  lookAlike?: boolean;
 }
 
-function locate(read: ReadAddress, created_at: IsoDate, data: DataSet): Located {
-  const places = findPlaces(read, created_at, data);
-  if (places.length > 0) return { places, sure: places.length === 1, suggested: false };
-  return { places: closePlaces(read, created_at, data), sure: false, suggested: true };
+function locate(read: HeardAddress, created_at: IsoDate, data: DataSet): Located {
+  const heard = read.written?.trim() || read.ward?.trim();
+  // A district or a province alone covers many wards, so nobody may choose one for the shop.
+  if (!heard) return { places: [], sure: false };
+
+  const exact = findPlaces(read, created_at, data);
+  // Haiku may have corrected the name by itself, so the shop's own letters must agree too.
+  const asWritten = exact.filter((place) => isSameName(heard, place.ward ?? ''));
+  if (asWritten.length > 0) return { places: asWritten, sure: asWritten.length === 1 };
+
+  const chosen = chosenPlaces(read.places ?? [], created_at, data);
+  const places = withoutRepeats([...exact, ...chosen], created_at, data);
+  if (places.length > 0) return { places, sure: false, heard };
+  return { places: closePlaces(read, created_at, data), sure: false, lookAlike: true };
 }
 
 const only = (places: Address[]): Address | undefined => (places.length === 1 ? places[0] : undefined);
@@ -70,8 +91,13 @@ const isWhole = (n: number | null): boolean => n !== null && Number.isInteger(n)
 /** Asks only for what is missing, and repeats what the shop wrote so it is easy to correct. */
 function askAddress(side: 'lấy hàng' | 'giao hàng', read: ReadAddress, found: Located): string {
   const choices = found.places.map(write).join(' hay ');
-  if (choices !== '' && !found.suggested) return `Địa chỉ ${side} là nơi nào ạ: ${choices}?`;
   const written = write(read);
+  if (choices !== '' && !found.lookAlike) {
+    const address = `địa chỉ ${side}${found.heard ? ` "${found.heard}"` : ''}`;
+    return found.heard && found.places.length === 1
+      ? `Em hiểu ${address} là ${choices}, đúng không ạ?`
+      : `Đ${address.slice(1)} là nơi nào ạ: ${choices}?`;
+  }
   if (written === '') {
     return `Anh/chị cho em xin địa chỉ ${side} (phường/xã, quận/huyện, tỉnh/thành phố) ạ?`;
   }
@@ -80,6 +106,3 @@ function askAddress(side: 'lấy hàng' | 'giao hàng', read: ReadAddress, found
     choices === '' ? 'Anh/chị kiểm tra lại giúp em ạ?' : `Có phải ý anh/chị là ${choices} không ạ?`;
   return `Em không tìm thấy địa chỉ ${side} "${written}". ${next}`;
 }
-
-export const write = (a: ReadAddress | Address): string =>
-  [a.ward, a.district, a.province].filter((name) => name?.trim()).join(', ');

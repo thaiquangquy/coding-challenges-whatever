@@ -20,9 +20,39 @@ export interface HeardAddress extends ReadAddress {
 }
 
 /** Every place an order of this date may use, as Haiku is shown them. */
-export function placeNames(_created_at: IsoDate, _data: DataSet): string[] {
-  return [];
+export function placeNames(created_at: IsoDate, data: DataSet): string[] {
+  return [...new Set(allPlaces(created_at, data).map(write))];
 }
+
+/** The places Haiku chose. A name that is not in the data is dropped. */
+export function chosenPlaces(names: string[], created_at: IsoDate, data: DataSet): Address[] {
+  const wanted = new Set(names.map((name) => name.normalize('NFC').trim()));
+  return allPlaces(created_at, data).filter((place) => wanted.has(write(place).normalize('NFC')));
+}
+
+/** Old addresses first, then the new ones, which exist only from the merger date on. */
+function allPlaces(created_at: IsoDate, data: DataSet): Address[] {
+  const old = data.mapping.map((row) => ({
+    ward: row.old_ward,
+    district: row.old_district,
+    province: row.old_province,
+  }));
+  if (created_at < data.mergerDate) return old;
+  return [...old, ...data.mapping.map((row) => ({ ward: row.new_ward, province: row.new_province }))];
+}
+
+/** Keeps one of the places that would give the same quote and have the same ward name. */
+export function withoutRepeats(places: Address[], created_at: IsoDate, data: DataSet): Address[] {
+  const kept = new Map<string, Address>();
+  for (const place of places) {
+    const id = `${place.ward}|${write(newNameOf(place, created_at, data) ?? place)}`;
+    if (!kept.has(id)) kept.set(id, place);
+  }
+  return [...kept.values()];
+}
+
+export const write = (a: ReadAddress | Address): string =>
+  [a.ward, a.district, a.province].filter((name) => name?.trim()).join(', ');
 
 /**
  * Every place in mapping.csv that fits what the shop wrote.
