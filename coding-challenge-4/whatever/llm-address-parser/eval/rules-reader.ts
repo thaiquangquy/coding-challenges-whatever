@@ -1,9 +1,9 @@
 // The baseline for step 6: the same job without an LLM, to see what Haiku adds. It looks for the
 // names of the data in the message, allowing a letter or two of difference, and for a few fixed words.
-import type { DataSet } from '../src/types.js';
-import type { HeardAddress } from './check-address.js';
-import { fold, isClose } from './close-name.js';
-import type { ReadMessage } from './to-order.js';
+import type { DataSet } from '../../src/types.js';
+import type { HeardAddress } from '../check-address.js';
+import { fold, isClose } from '../close-name.js';
+import type { ReadMessage } from '../to-order.js';
 
 const SHORT: Record<string, string> = {
   hcm: 'Hồ Chí Minh',

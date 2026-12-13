@@ -2,15 +2,17 @@
 // Without ANTHROPIC_API_KEY it scores only the version that needs no LLM.
 import { readFileSync, writeFileSync } from 'node:fs';
 import Anthropic from '@anthropic-ai/sdk';
-import { loadData } from '../src/data/load.js';
-import { placeNames } from './check-address.js';
+import { loadData } from '../../src/data/load.js';
+import { placeNames } from '../check-address.js';
 import { countGrades, gradeOf, GRADES, type Grade, type LabelledMessage } from './measure.js';
-import { readMessage } from './read-message.js';
+import { readMessage } from '../read-message.js';
 import { readWithRules } from './rules-reader.js';
-import { toOrder, type ReadMessage } from './to-order.js';
+import { toOrder, type ReadMessage } from '../to-order.js';
 
 const data = loadData('../data');
-const messages = JSON.parse(readFileSync('llm-address-parser/messages.json', 'utf8')) as LabelledMessage[];
+const messages = JSON.parse(
+  readFileSync('llm-address-parser/eval/messages.json', 'utf8'),
+) as LabelledMessage[];
 const AT_ONCE = 5; // Messages sent to Haiku at the same time.
 const DOLLARS = { input: 0.1 / 1e6, output: 0.5 / 1e6 }; // Haiku 5.5, per token.
 
@@ -105,8 +107,11 @@ for (const row of all) {
 const answered = all.some((row) => row.version !== RULES.name && row.grade !== 'failed');
 if (answered) {
   // Every answer is kept, so the score can be checked and shown again without calling Haiku.
-  writeFileSync('llm-address-parser/results.jsonl', all.map((row) => JSON.stringify(row)).join('\n') + '\n');
-  console.log('\nSaved every answer in llm-address-parser/results.jsonl');
+  writeFileSync(
+    'llm-address-parser/eval/results.jsonl',
+    all.map((row) => JSON.stringify(row)).join('\n') + '\n',
+  );
+  console.log('\nSaved every answer in llm-address-parser/eval/results.jsonl');
 } else if (!hasKey) {
   console.log('\nANTHROPIC_API_KEY is not set, so the three versions with Haiku were not measured.');
 }

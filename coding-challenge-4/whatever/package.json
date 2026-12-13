@@ -19,7 +19,7 @@
     "parse": "tsc -p tsconfig.llm-address-parser.json && node dist-llm-address-parser/llm-address-parser/cli.js",
     "chat": "tsc -p tsconfig.llm-address-parser.json && node dist-llm-address-parser/llm-address-parser/chat-cli.js",
     "web": "tsc -p tsconfig.llm-address-parser.json && node dist-llm-address-parser/llm-address-parser/web-cli.js",
-    "measure": "tsc -p tsconfig.llm-address-parser.json && node dist-llm-address-parser/llm-address-parser/measure-cli.js",
+    "measure": "tsc -p tsconfig.llm-address-parser.json && node dist-llm-address-parser/llm-address-parser/eval/measure-cli.js",
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",

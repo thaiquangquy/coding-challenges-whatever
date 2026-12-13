@@ -1,7 +1,7 @@
 // Step 6: grades what the parser made of a labelled message.
-import type { Address, DataSet, IsoDate, Order } from '../src/types.js';
-import { chosenPlaces, withoutRepeats } from './check-address.js';
-import type { ParseResult } from './to-order.js';
+import type { Address, DataSet, IsoDate, Order } from '../../src/types.js';
+import { chosenPlaces, withoutRepeats } from '../check-address.js';
+import type { ParseResult } from '../to-order.js';
 
 export type Field = 'from' | 'to' | 'weight' | 'size';
 

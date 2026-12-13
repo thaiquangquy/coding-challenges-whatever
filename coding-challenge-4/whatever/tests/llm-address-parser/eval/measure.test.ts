@@ -1,12 +1,12 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { placeNames } from '../../llm-address-parser/check-address.js';
-import { countGrades, gradeOf, type LabelledMessage } from '../../llm-address-parser/measure.js';
-import { readWithRules } from '../../llm-address-parser/rules-reader.js';
-import type { ParseResult } from '../../llm-address-parser/to-order.js';
-import type { Address, Order } from '../../src/types.js';
-import { exampleData } from '../support/data.js';
-import { neu, old } from '../support/orders.js';
+import { placeNames } from '../../../llm-address-parser/check-address.js';
+import { countGrades, gradeOf, type LabelledMessage } from '../../../llm-address-parser/eval/measure.js';
+import { readWithRules } from '../../../llm-address-parser/eval/rules-reader.js';
+import type { ParseResult } from '../../../llm-address-parser/to-order.js';
+import type { Address, Order } from '../../../src/types.js';
+import { exampleData } from '../../support/data.js';
+import { neu, old } from '../../support/orders.js';
 
 const data = exampleData();
 const BEN_THANH = old('Hồ Chí Minh', 'Quận 1', 'Bến Thành');
@@ -82,7 +82,9 @@ it('countGrades counts every grade', () => {
 });
 
 describe('messages.json', () => {
-  const messages = JSON.parse(readFileSync('llm-address-parser/messages.json', 'utf8')) as LabelledMessage[];
+  const messages = JSON.parse(
+    readFileSync('llm-address-parser/eval/messages.json', 'utf8'),
+  ) as LabelledMessage[];
 
   it('has 50 messages with their own ids', () => {
     expect(messages).toHaveLength(50);

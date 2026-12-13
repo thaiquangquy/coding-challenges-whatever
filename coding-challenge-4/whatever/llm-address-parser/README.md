@@ -79,4 +79,4 @@ npm run -s measure                    # the test above: 150 calls to Haiku
 | --- | --- |
 | What we tell Haiku | [`read-message.ts`](read-message.ts) |
 | Sure, suggest or ask | [`to-order.ts`](to-order.ts) |
-| The 50 messages and every answer | [`messages.json`](messages.json), [`results.jsonl`](results.jsonl) |
+| The 50 messages and every answer | [`eval/messages.json`](eval/messages.json), [`eval/results.jsonl`](eval/results.jsonl) |
