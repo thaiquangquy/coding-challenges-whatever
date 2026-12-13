@@ -33,6 +33,17 @@ describe('readMessage', () => {
     expect(system).toContain('Hàng Bạc, Hoàn Kiếm, Hà Nội\nSài Gòn, Hồ Chí Minh');
   });
 
+  it('can leave out the tips on messy writing, to measure what they add', async () => {
+    const { create, client } = fake('end_turn', JSON.stringify(ANSWER));
+    await readMessage('x', ['Sài Gòn, Hồ Chí Minh'], client);
+    await readMessage('x', ['Sài Gòn, Hồ Chí Minh'], client, false);
+    const [withTips, without] = create.mock.calls.map((call) => call[0].system as string);
+    expect(withTips).toContain('Teencode');
+    expect(without).not.toContain('Teencode');
+    expect(without).toContain('"written" is');
+    expect(without).toContain('Sài Gòn, Hồ Chí Minh');
+  });
+
   it.each(['max_tokens', 'refusal'])('fails clearly when Haiku stops with %s', async (reason) => {
     const { client } = fake(reason, '{"from":');
     await expect(readMessage('x', [], client)).rejects.toThrow(reason);

@@ -67,6 +67,7 @@ export async function readMessage(
   message: string,
   places: string[],
   client: Anthropic = new Anthropic(),
+  _tips = true,
 ): Promise<ReadMessage> {
   const reply = await client.messages.create({
     model: 'claude-haiku-5-5',
