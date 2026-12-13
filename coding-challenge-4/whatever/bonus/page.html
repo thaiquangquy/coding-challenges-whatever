@@ -29,6 +29,7 @@
   .message { max-width: 85%; padding: 10px 15px; border-radius: 20px 20px 20px 6px; white-space: pre-wrap; overflow-wrap: anywhere; background: var(--accent-soft); align-self: flex-start; }
   .message.shop { align-self: flex-end; border-radius: 20px 20px 6px 20px; background: var(--accent); color: #fff; }
   .message.waiting, .empty { color: var(--soft); }
+  #confirm { align-self: flex-start; }
   form { display: flex; gap: 10px; align-items: center; padding: 14px; border-top: 2px solid var(--line); }
   textarea { flex: 1; min-width: 0; resize: none; font: inherit; padding: 10px 16px; border: 2px solid var(--line); border-radius: 20px; background: #fffafc; color: inherit; }
   textarea::placeholder { color: var(--soft); opacity: 1; }
@@ -98,12 +99,13 @@ function json(name, value) {
 }
 function status(id, text, kind = '') { $(id).textContent = text; $(id).className = `status ${kind}`; }
 
-function showOrder(order, draft) {
+function showOrder(order, draft, waiting) {
   if (!order) {
     status('order-status', '');
     return $('order').replaceChildren(el('div', { className: 'empty', textContent: 'The order fills in here as the shop writes.' }));
   }
-  status('order-status', draft ? 'Draft: read by Haiku, not complete' : `${order.order_id}, checked against the data`, draft ? 'draft' : 'ok');
+  if (waiting) status('order-status', 'Checked, waiting for the shop to confirm', 'draft');
+  else status('order-status', draft ? 'Draft: read by Haiku, not complete' : `${order.order_id}, confirmed by the shop`, draft ? 'draft' : 'ok');
   const address = (a) => list([['Ward', a.ward || missing()], ['District', a.district || (draft ? missing() : 'none (new address)')], ['Province', a.province || missing()]]);
   const sizes = [order.length_cm, order.width_cm, order.height_cm];
   const size = sizes.some((s) => s != null) ? `${sizes.map((s) => s ?? '?').join(' x ')} cm` : 'none';
@@ -115,7 +117,7 @@ function showOrder(order, draft) {
 function showQuote(quote) {
   if (!quote) {
     status('quote-status', '');
-    return $('quote').replaceChildren(el('div', { className: 'empty', textContent: 'The quote appears when the order is complete.' }));
+    return $('quote').replaceChildren(el('div', { className: 'empty', textContent: 'The quote appears when the shop confirms the order.' }));
   }
   const rejected = quote.status === 'rejected';
   status('quote-status', rejected ? 'Rejected' : 'Quoted', rejected ? 'bad' : 'ok');
@@ -144,11 +146,13 @@ function render() {
   $('date').textContent = `Orders dated ${day(state.date)}`;
   const messages = state.messages.length ? state.messages : [{ who: 'assistant', text: 'Chào anh/chị! Gửi em địa chỉ lấy hàng, địa chỉ giao hàng và cân nặng ạ.' }];
   $('messages').replaceChildren(...messages.map((m) => el('div', { className: `message ${m.who}`, textContent: m.text })));
+  if (state.pending) $('messages').append(el('button', { id: 'confirm', type: 'button', className: 'main', textContent: 'Đúng rồi, báo giá', onclick: () => send('ok') }));
   $('messages').scrollTop = $('messages').scrollHeight;
-  const draft = selected === null && state.current !== null;
-  const shown = draft ? -1 : selected ?? state.records.length - 1;
+  const waiting = selected === null && state.pending !== null;
+  const draft = selected === null && !waiting && state.current !== null;
+  const shown = draft || waiting ? -1 : selected ?? state.records.length - 1;
   const record = state.records[shown];
-  showOrder(draft ? state.current : record?.order, draft);
+  showOrder(waiting ? state.pending : draft ? state.current : record?.order, draft, waiting);
   showQuote(record?.quote);
   showRecords(shown);
 }
@@ -169,14 +173,19 @@ async function run(path, body) {
   } finally { busy(false); $('text').focus(); }
 }
 
-$('form').addEventListener('submit', async (event) => {
-  event.preventDefault();
-  const text = $('text').value.trim();
+async function send(text) {
   if (!text || $('send').disabled) return;
+  $('confirm')?.remove();
   $('messages').append(el('div', { className: 'message shop', textContent: text }), el('div', { className: 'message waiting', textContent: 'Đang đọc...' }));
   $('messages').scrollTop = $('messages').scrollHeight;
+  if (!(await run('/api/say', { text })) && !$('text').value) $('text').value = text;
+}
+$('form').addEventListener('submit', (event) => {
+  event.preventDefault();
+  const text = $('text').value.trim();
+  if ($('send').disabled) return;
   $('text').value = '';
-  if (!(await run('/api/say', { text }))) $('text').value = text;
+  send(text);
 });
 $('text').addEventListener('keydown', (event) => {
   // isComposing: Enter may only be confirming a Vietnamese accent.

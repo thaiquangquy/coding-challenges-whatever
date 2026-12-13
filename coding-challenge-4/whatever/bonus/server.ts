@@ -31,6 +31,7 @@ export function createChatServer(
   async function say(text: string): Promise<void> {
     const turn = await chat.say(text);
     state.messages.push({ who: 'shop', text }, { who: 'assistant', text: turn.reply });
+    state.pending = turn.quote ? null : turn.order;
     if (turn.order && turn.quote) {
       state.records.push({ order: turn.order, quote: turn.quote });
       state.current = null;
@@ -41,6 +42,7 @@ export function createChatServer(
     chat.reset();
     state.messages = [];
     state.current = null;
+    state.pending = null;
   }
 
   /** Returns the status, with the page or the state as the body. */
