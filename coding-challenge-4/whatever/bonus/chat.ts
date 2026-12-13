@@ -4,8 +4,19 @@ import type { DataSet, IsoDate, Order, QuoteLine, Reason } from '../src/types.js
 import { toOrder, write, type ReadMessage } from './to-order.js';
 
 export interface Chat {
-  /** Takes what the shop typed and returns the reply. */
-  say(text: string): Promise<string>;
+  /** Takes what the shop typed and returns the reply with the structured values behind it. */
+  say(text: string): Promise<Turn>;
+  /** Drops the unfinished order, so the next message starts a new one. */
+  reset(): void;
+}
+
+export interface Turn {
+  reply: string;
+  /** What Haiku has read of the current order so far, or null when it could not be asked. */
+  read: ReadMessage | null;
+  /** Both are there once the order is complete. The quote may still be a rejection. */
+  order: Order | null;
+  quote: QuoteLine | null;
 }
 
 export function createChat(
@@ -25,20 +36,23 @@ export function createChat(
         found = await read(conversation.join('\n'));
       } catch (error) {
         // The line is not kept, so the shop can simply send it again.
-        return `Em chưa đọc được tin nhắn, anh/chị gửi lại giúp em ạ. (${(error as Error).message})`;
+        const reply = `Em chưa đọc được tin nhắn, anh/chị gửi lại giúp em ạ. (${(error as Error).message})`;
+        return { reply, read: null, order: null, quote: null };
       }
 
       const result = toOrder(found, `chat-${orderNumber}`, created_at, data);
       if ('questions' in result) {
         const reply = result.questions.join('\n');
         lines = [...conversation, `Assistant: ${reply}`];
-        return reply;
+        return { reply, read: null, order: null, quote: null };
       }
       // The next message is a new order, with its own id.
       orderNumber++;
       lines = [];
-      return `${summary(result.order)}\n${answer(engine.quote(result.order))}`;
+      const reply = `${summary(result.order)}\n${answer(engine.quote(result.order))}`;
+      return { reply, read: null, order: null, quote: null };
     },
+    reset() {},
   };
 }
 

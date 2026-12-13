@@ -21,7 +21,7 @@ try {
   for await (const line of input) {
     const text = line.trim();
     if (text.toLowerCase() === 'exit') break;
-    if (text !== '') console.log(await chat.say(text));
+    if (text !== '') console.log((await chat.say(text)).reply);
     if (open) input.prompt();
   }
   input.close();
