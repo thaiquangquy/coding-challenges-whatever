@@ -8,23 +8,23 @@ import { compare } from './dates.js';
  * is before the first board, e.g. NO_PRICE_BOARD for fuel.
  */
 export function boardOn<T extends Board>(boards: readonly T[], date: IsoDate): T | undefined {
-  let lo = 0;
-  let hi = boards.length - 1;
-  let found: T | undefined;
-  while (lo <= hi) {
-    const mid = (lo + hi) >> 1;
-    const board = boards[mid]!;
+  let low = 0;
+  let high = boards.length - 1;
+  let boardInForce: T | undefined;
+  while (low <= high) {
+    const middle = (low + high) >> 1;
+    const board = boards[middle]!;
     if (compare(board.effective_from, date) <= 0) {
-      found = board;
-      lo = mid + 1;
+      boardInForce = board;
+      low = middle + 1;
     } else {
-      hi = mid - 1;
+      high = middle - 1;
     }
   }
-  return found;
+  return boardInForce;
 }
 
 /** Copy sorted by effective_from, oldest first. */
 export function sortBoards<T extends Board>(boards: readonly T[]): T[] {
-  return [...boards].sort((a, b) => compare(a.effective_from, b.effective_from));
+  return [...boards].sort((left, right) => compare(left.effective_from, right.effective_from));
 }
