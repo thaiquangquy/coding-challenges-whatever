@@ -42,7 +42,7 @@ describe('chat server', () => {
     expect(await reply.text()).toBe('<h1>page</h1>');
   });
 
-  it('shows what was read while asking, then records the order and its quote', async () => {
+  it('shows what was read while asking, waits for a yes, then records the quote', async () => {
     const { post, url } = await start(NO_WEIGHT, COMPLETE);
     const asked = await post('/api/say', { text: 'từ bến thành' });
     expect(asked).toMatchObject({ date: '2025-07-07', current: NO_WEIGHT, records: [] });
@@ -51,8 +51,11 @@ describe('chat server', () => {
       { who: 'assistant', text: 'Kiện hàng nặng bao nhiêu ạ?' },
     ]);
 
-    const done = await post('/api/say', { text: '1.5kg' });
-    expect(done.current).toBeNull();
+    const waiting = await post('/api/say', { text: '1.5kg' });
+    expect(waiting).toMatchObject({ pending: { order_id: 'chat-1', weight_g: 1500 }, records: [] });
+
+    const done = await post('/api/say', { text: 'ok' });
+    expect(done).toMatchObject({ current: null, pending: null });
     expect(done.records).toMatchObject([{ order: { order_id: 'chat-1' }, quote: { total: 44000 } }]);
     // A reload of the page shows the same.
     expect(await (await fetch(`${url}/api/state`)).json()).toEqual(done);
@@ -61,10 +64,17 @@ describe('chat server', () => {
   it('drops the unfinished order on reset and keeps the records', async () => {
     const { post } = await start(COMPLETE, NO_WEIGHT);
     await post('/api/say', { text: 'first' });
+    await post('/api/say', { text: 'ok' });
     await post('/api/say', { text: 'second' });
     const state = await post('/api/reset', {});
-    expect(state).toMatchObject({ messages: [], current: null });
+    expect(state).toMatchObject({ messages: [], current: null, pending: null });
     expect(state.records).toHaveLength(1);
+  });
+
+  it('drops an order that waits for a yes on reset', async () => {
+    const { post } = await start(COMPLETE);
+    expect((await post('/api/say', { text: 'first' })).pending).not.toBeNull();
+    expect((await post('/api/reset', {})).pending).toBeNull();
   });
 
   it('refuses an empty message without asking Haiku', async () => {

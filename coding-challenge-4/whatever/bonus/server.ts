@@ -10,6 +10,8 @@ export interface PageState {
   messages: { who: 'shop' | 'assistant'; text: string }[];
   /** What Haiku has read of the unfinished order, or null when there is none. */
   current: ReadMessage | null;
+  /** The complete order that waits for a yes from the shop, or null. */
+  pending: Order | null;
   /** Finished orders with their quotes, oldest first. */
   records: { order: Order; quote: QuoteLine }[];
 }
@@ -24,7 +26,7 @@ export function createChatServer(
   page: string,
 ): Server {
   const chat = createChat(data, date, read);
-  const state: PageState = { date, messages: [], current: null, records: [] };
+  const state: PageState = { date, messages: [], current: null, pending: null, records: [] };
 
   async function say(text: string): Promise<void> {
     const turn = await chat.say(text);

@@ -26,17 +26,24 @@ const chatWith = (...answers: (ReadMessage | Error)[]) => {
   return { read, chat, reply };
 };
 
+const CONFIRM = 'Thông tin này đúng chưa ạ?';
+
 describe('chat', () => {
-  it('asks, then gives a quote once the shop has answered', async () => {
+  it('asks for what is missing, then for a yes, then quotes', async () => {
     const { reply } = chatWith(NO_WARD, COMPLETE);
     expect(await reply('1.5kg từ quận 1 ra Hàng Bạc')).toBe(ASK_WARD);
-    const text = await reply('ben thanh');
-    expect(text).toContain('44.000đ');
-    expect(text).toContain('07/07/2025');
-    expect(text).toContain('10/07/2025');
+
+    const check = await reply('ben thanh');
+    expect(check).toContain(CONFIRM);
+    expect(check).not.toContain('đ.'); // No price before the yes.
+
+    const quote = await reply('ok');
+    expect(quote).toContain('44.000đ');
+    expect(quote).toContain('07/07/2025');
+    expect(quote).toContain('10/07/2025');
   });
 
-  it('repeats what it understood, so the shop can spot a mistake', async () => {
+  it('repeats everything it understood before asking for the yes', async () => {
     const { reply } = chatWith({ ...COMPLETE, length_cm: 30, width_cm: 20, height_cm: 10 });
     const text = await reply('x');
     expect(text).toContain('Bến Thành, Quận 1, Hồ Chí Minh');
@@ -45,29 +52,71 @@ describe('chat', () => {
     expect(text).toContain('30x20x10 cm');
   });
 
-  it('sends Haiku the whole conversation, so a short answer makes sense', async () => {
-    const { reply, read } = chatWith(NO_WARD, COMPLETE);
-    await reply('1.5kg từ quận 1 ra Hàng Bạc');
-    await reply('ben thanh');
+  it('takes a change instead of a yes, and asks again with the new address', async () => {
+    const hangDao = { ...COMPLETE, to: { ...COMPLETE.to, ward: 'Hàng Đào' } };
+    const { chat, reply, read } = chatWith(COMPLETE, hangDao);
+    const first = await reply('first');
+    const second = await reply('à đổi giao tới hàng đào nha');
     expect(read).toHaveBeenLastCalledWith(
-      `Shop: 1.5kg từ quận 1 ra Hàng Bạc\nAssistant: ${ASK_WARD}\nShop: ben thanh`,
+      `Shop: first\nAssistant: ${first}\nShop: à đổi giao tới hàng đào nha`,
     );
+    expect(second).toContain('Hàng Đào, Hoàn Kiếm, Hà Nội');
+    expect(second).toContain(CONFIRM);
+    expect(await chat.say('ok')).toMatchObject({
+      order: { to: { ward: 'Hàng Đào' } },
+      quote: { total: 44000 },
+    });
+  });
+
+  it.each([
+    'ok',
+    'OK ạ',
+    'Oke shop!',
+    'đúng rồi',
+    'Đúng',
+    'dung roi nha',
+    'dạ đúng ạ',
+    'Xác nhận',
+    'chốt đơn nhé',
+  ])('takes "%s" as a yes without asking Haiku', async (yes) => {
+    const { chat, read } = chatWith(COMPLETE);
+    await chat.say('x');
+    expect((await chat.say(yes)).quote).toMatchObject({ status: 'quoted' });
+    expect(read).toHaveBeenCalledTimes(1);
+  });
+
+  // "dung" without accents can be "đúng" (right) or "đừng" (don't), so it is not a yes.
+  it.each(['đừng', 'dung', 'không đúng', 'ok nhưng 2kg', 'chưa', 'khoan đã'])(
+    'never takes "%s" as a yes',
+    async (text) => {
+      const { chat } = chatWith(COMPLETE, COMPLETE);
+      await chat.say('x');
+      expect(await chat.say(text)).toMatchObject({ quote: null });
+    },
+  );
+
+  it('does not let a later yes confirm the old order when a change could not be read', async () => {
+    const { chat, reply } = chatWith(COMPLETE, new Error('no network'), COMPLETE);
+    await chat.say('x');
+    expect(await reply('đổi sang 2kg')).toContain('no network');
+    expect(await chat.say('ok')).toMatchObject({ quote: null });
   });
 
   it('starts a new order after a quote', async () => {
-    const { reply, read } = chatWith(COMPLETE, { ...COMPLETE, weight_g: 2500 });
-    await reply('first');
-    const text = await reply('second');
+    const { chat, reply, read } = chatWith(COMPLETE, { ...COMPLETE, weight_g: 2500 });
+    await chat.say('first');
+    await chat.say('ok');
+    expect(await reply('second')).toContain('2.500 g');
     expect(read).toHaveBeenLastCalledWith('Shop: second');
     // A reused order_id would repeat the first quote (AC-08).
-    expect(text).toContain('2.500 g');
-    expect(text).not.toContain('44.000đ');
+    expect((await chat.say('ok')).quote).toMatchObject({ order_id: 'chat-2', duplicate: false });
   });
 
   it('explains an order the engine rejects, then starts a new one', async () => {
-    const { reply, read } = chatWith({ ...COMPLETE, weight_g: 999_000_000 }, COMPLETE);
-    expect(await reply('first')).toContain('quá nặng');
-    expect(await reply('second')).toContain('44.000đ');
+    const { chat, reply, read } = chatWith({ ...COMPLETE, weight_g: 999_000_000 }, COMPLETE);
+    await chat.say('first');
+    expect(await reply('ok')).toContain('quá nặng');
+    await chat.say('second');
     expect(read).toHaveBeenLastCalledWith('Shop: second');
   });
 
@@ -75,7 +124,7 @@ describe('chat', () => {
     const { reply, read } = chatWith(NO_WARD, new Error('no network'), COMPLETE);
     await reply('first');
     expect(await reply('ben thanh')).toContain('no network');
-    expect(await reply('ben thanh')).toContain('44.000đ');
+    expect(await reply('ben thanh')).toContain(CONFIRM);
     expect(read).toHaveBeenLastCalledWith(`Shop: first\nAssistant: ${ASK_WARD}\nShop: ben thanh`);
   });
 
@@ -84,20 +133,21 @@ describe('chat', () => {
     expect(await chat.say('x')).toEqual({ reply: ASK_WARD, read: NO_WARD, order: null, quote: null });
   });
 
-  it('returns the structured order and the quote of the engine', async () => {
+  it('returns the order when it waits for the yes, and the quote after it', async () => {
     const { chat } = chatWith(COMPLETE);
-    expect(await chat.say('x')).toMatchObject({
-      read: COMPLETE,
-      order: { order_id: 'chat-1', created_at: '2025-07-07', weight_g: 1500, from: COMPLETE.from },
+    const order = { order_id: 'chat-1', created_at: '2025-07-07', weight_g: 1500, from: COMPLETE.from };
+    expect(await chat.say('x')).toMatchObject({ read: COMPLETE, order, quote: null });
+    expect(await chat.say('ok')).toMatchObject({
+      order,
       quote: { order_id: 'chat-1', status: 'quoted', lane: 'CROSS_REGION', total: 44000 },
     });
   });
 
   it('forgets the unfinished order on reset', async () => {
-    const { chat, read } = chatWith(NO_WARD, COMPLETE);
+    const { chat, read } = chatWith(COMPLETE, NO_WARD);
     await chat.say('first');
     chat.reset();
-    await chat.say('second');
-    expect(read).toHaveBeenLastCalledWith('Shop: second');
+    expect(await chat.say('ok')).toMatchObject({ quote: null });
+    expect(read).toHaveBeenLastCalledWith('Shop: ok');
   });
 });
