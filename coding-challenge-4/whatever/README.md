@@ -194,6 +194,19 @@ Truck hubs are regions, so there are only a few owners for them. That limits how
 
 In the three slices, we mostly committed a failing test before the code that makes it pass. 
 
+## How We Worked With AI
+
+We used Claude Code with Claude Opus 5.5. 
+
+**What we gave it:** the challenge brief, our team plan ([picture version](team-plan-eli5.html)), and fixed rules: test first, small commits, never read the system clock, and no values from the data files in the code. Choices made along the way are in [`implementation-notes.md`](implementation-notes.md). 
+
+**How we checked its work:**
+
+- We mostly committed a failing test before the code that makes it pass.
+- GitHub runs the types, lint, unit tests, all 22 worked examples and the end-to-end tests on our pull requests.
+- The 1,000,000-order run checks the speed.
+
+
 ## Extra: Orders From Chat Messages
 
 An optional add-on turns a messy Vietnamese chat message into an order for this engine, using a small language model. The engine does not depend on it. See [`llm-address-parser/`](llm-address-parser/README.md).
