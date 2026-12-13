@@ -9,7 +9,8 @@ Write place names in full, with correct accents: "q1 sài gòn" is district "Qu�
 Keep old addresses as they are written. Do not convert them to the new provinces or wards.
 Use null for anything the shop did not write. Never fill it in yourself.
 The text may be a chat about one order. Copy only what the Shop wrote; the Assistant's lines show what an answer is about.
-A later line from the Shop completes or corrects the earlier ones.`;
+A later line from the Shop completes or corrects the earlier ones.
+When the Shop agrees with a place the Assistant suggests, use that place.`;
 
 const text = { type: ['string', 'null'] };
 const address = {

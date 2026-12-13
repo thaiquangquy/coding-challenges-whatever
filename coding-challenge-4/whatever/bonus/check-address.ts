@@ -2,6 +2,7 @@
 import { normalise } from '../src/core/normalise.js';
 import { indexMapping } from '../src/merger/mapping.js';
 import type { Address, DataSet, IsoDate } from '../src/types.js';
+import { isClose } from './close-name.js';
 
 /** An address as Haiku read it. Null means the shop did not write that part. */
 export interface ReadAddress {
@@ -15,32 +16,52 @@ export interface ReadAddress {
  * One place: we are sure. None or several: the shop must be asked.
  */
 export function findPlaces(read: ReadAddress, created_at: IsoDate, data: DataSet): Address[] {
-  const ward = normalise(read.ward ?? '');
-  const district = normalise(read.district ?? '');
-  const province = normalise(read.province ?? '');
+  return search(read, created_at, data, (wanted, name) => normalise(wanted) === normalise(name));
+}
+
+/** Places whose names are close to what was read: a suggestion for the shop, never an answer. */
+export function closePlaces(read: ReadAddress, created_at: IsoDate, data: DataSet): Address[] {
+  return search(read, created_at, data, (wanted, name) => {
+    // "Quảng Ninh" is a province of its own, not a misspelled "Quảng Bình".
+    const province = data.provinceByKey.get(normalise(wanted));
+    return province === undefined ? isClose(wanted, name) : normalise(province) === normalise(name);
+  });
+}
+
+function search(
+  read: ReadAddress,
+  created_at: IsoDate,
+  data: DataSet,
+  same: (wanted: string, name: string) => boolean,
+): Address[] {
+  const ward = read.ward?.trim() ?? '';
+  const district = read.district?.trim() ?? '';
+  const province = read.province?.trim() ?? '';
   if (ward === '') return []; // A district or a province alone covers many wards.
 
   /** A part the shop left out fits any name. */
-  const fits = (wanted: string, name: string) => wanted === '' || wanted === normalise(name);
+  const fits = (wanted: string, name: string) => wanted === '' || same(wanted, name);
   const merged = created_at >= data.mergerDate;
   const places = new Map<string, Address>();
 
   // New addresses: only from the merger date on, and they have no district.
   if (merged && district === '') {
     for (const row of data.mapping) {
-      if (ward !== normalise(row.new_ward) || !fits(province, row.new_province)) continue;
-      places.set(`${row.new_province}|${row.new_ward}`, { ward: row.new_ward, province: row.new_province });
+      if (!same(ward, row.new_ward) || !fits(province, row.new_province)) continue;
+      const id = [row.new_province, row.new_ward, row.new_ward].join('|');
+      places.set(id, { ward: row.new_ward, province: row.new_province });
     }
   }
 
   // Old addresses: still allowed after the merger (AC-07).
   for (const row of data.mapping) {
-    if (ward !== normalise(row.old_ward)) continue;
+    if (!same(ward, row.old_ward)) continue;
     if (!fits(district, row.old_district) || !fits(province, row.old_province)) continue;
-    // After the merger, an old ward and the new ward it became are the same place, so keep one.
+    // After the merger, an old ward and the new ward it became are the same place, so keep one
+    // when they also share the name.
     const id = merged
-      ? `${row.new_province}|${row.new_ward}`
-      : `${row.old_province}|${row.old_district}|${row.old_ward}`;
+      ? [row.new_province, row.new_ward, row.old_ward].join('|')
+      : [row.old_province, row.old_district, row.old_ward].join('|');
     if (places.has(id)) continue;
     places.set(id, { ward: row.old_ward, district: row.old_district, province: row.old_province });
   }
@@ -55,9 +76,4 @@ export function newNameOf(address: Address, created_at: IsoDate, data: DataSet):
   if (created_at < data.mergerDate || !address.district) return null;
   const place = indexMapping(data).findOld(address.province, address.district, address.ward ?? '');
   return place ? { ward: place.newWard, province: place.newProvince } : null;
-}
-
-/** Places whose names are close to what was read: a suggestion for the shop, never an answer. */
-export function closePlaces(_read: ReadAddress, _created_at: IsoDate, _data: DataSet): Address[] {
-  return [];
 }

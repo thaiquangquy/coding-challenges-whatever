@@ -57,8 +57,10 @@ export function createChat(
       }
 
       const result = toOrder(found, `chat-${orderNumber}`, created_at, data);
-      const order = 'order' in result ? result.order : null;
-      const reply = 'order' in result ? askYes(result.order) : result.questions.join('\n');
+      // A suggested place counts only after the same yes as the rest of the order.
+      const order = ('order' in result ? result.order : result.guess) ?? null;
+      const questions = 'order' in result ? [] : result.questions;
+      const reply = [...questions, ...(order ? [askYes(order)] : [])].join('\n');
       if (order) pending = { order, read: found };
       lines = [...conversation, `Assistant: ${reply}`];
       return { reply, read: found, order, quote: null };
