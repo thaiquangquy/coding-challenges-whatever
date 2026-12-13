@@ -56,3 +56,8 @@ export function newNameOf(address: Address, created_at: IsoDate, data: DataSet):
   const place = indexMapping(data).findOld(address.province, address.district, address.ward ?? '');
   return place ? { ward: place.newWard, province: place.newProvince } : null;
 }
+
+/** Places whose names are close to what was read: a suggestion for the shop, never an answer. */
+export function closePlaces(_read: ReadAddress, _created_at: IsoDate, _data: DataSet): Address[] {
+  return [];
+}

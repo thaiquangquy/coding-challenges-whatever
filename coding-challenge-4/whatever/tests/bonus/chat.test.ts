@@ -102,6 +102,22 @@ describe('chat', () => {
     expect(await chat.say('ok')).toMatchObject({ quote: null });
   });
 
+  it('suggests the right names for a misspelled message and quotes after one yes', async () => {
+    const { chat, reply } = chatWith({
+      ...COMPLETE,
+      from: { ward: 'Hàn Bạc', district: 'Hoàng Kim', province: 'Hà Nội' },
+      to: { ward: 'Thạch Than', district: 'Hải Châu', province: 'Đà Nẵng' },
+    });
+    const text = await reply('2 ký từ hàn bạc hoàng kím hà lội giao thạch than hải châo đà nẳng');
+    expect(text).toContain('Có phải ý anh/chị là Hàng Bạc, Hoàn Kiếm, Hà Nội không ạ?');
+    expect(text).toContain('Có phải ý anh/chị là Thạch Thang, Hải Châu, Đà Nẵng không ạ?');
+    expect(text).toContain(CONFIRM);
+    expect(await chat.say('ok')).toMatchObject({
+      order: { from: { ward: 'Hàng Bạc' }, to: { ward: 'Thạch Thang' } },
+      quote: { status: 'quoted' },
+    });
+  });
+
   it('starts a new order after a quote', async () => {
     const { chat, reply, read } = chatWith(COMPLETE, { ...COMPLETE, weight_g: 2500 });
     await chat.say('first');

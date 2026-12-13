@@ -12,8 +12,11 @@ export interface ReadMessage {
   height_cm: number | null;
 }
 
-/** A complete order, or every question the shop still has to answer. */
-export type ParseResult = { order: Order } | { questions: string[] };
+/**
+ * A complete order, or every question the shop still has to answer. `guess` is the order when the
+ * only questions are "did you mean this place?": it needs a yes from the shop before it is used.
+ */
+export type ParseResult = { order: Order } | { questions: string[]; guess?: Order };
 
 export function toOrder(
   read: ReadMessage,

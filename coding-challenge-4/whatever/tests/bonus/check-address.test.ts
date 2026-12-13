@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { findPlaces, newNameOf } from '../../bonus/check-address.js';
+import { closePlaces, findPlaces, newNameOf } from '../../bonus/check-address.js';
 import type { Address, DataSet } from '../../src/types.js';
 import { exampleData } from '../support/data.js';
 import { neu, old } from '../support/orders.js';
@@ -93,5 +93,48 @@ describe('newNameOf', () => {
 
   it('has nothing to add to a new address', () => {
     expect(name(neu('Hồ Chí Minh', 'Sài Gòn'))).toBeNull();
+  });
+});
+
+describe('closePlaces', () => {
+  const close = (ward: string | null, district: string | null, province: string | null, date = AFTER) =>
+    closePlaces({ ward, district, province }, date, exampleData());
+  const hangBac = old('Hà Nội', 'Hoàn Kiếm', 'Hàng Bạc');
+
+  it('finds a misspelled address', () => {
+    expect(close('Hàn Bạc', 'Hoàng Kim', 'Hà Nội')).toEqual([hangBac]);
+    expect(close('Thạch Than', 'Hải Châu', 'Đà Nẵng')).toEqual([old('Đà Nẵng', 'Hải Châu', 'Thạch Thang')]);
+  });
+
+  it('finds an address with wrong or missing accents', () => {
+    expect(close('Hang Bac', 'Hoan Kiem', 'Ha Noi')).toEqual([hangBac]);
+    expect(close('Tân Quý', 'Quận 7', 'Hồ Chí Minh')).toEqual([old('Hồ Chí Minh', 'Quận 7', 'Tân Quy')]);
+  });
+
+  it('finds a misspelled new address, but only after the merger', () => {
+    expect(close('Trấn Biênn', null, 'Đồng Nai')).toEqual([neu('Đồng Nai', 'Trấn Biên')]);
+    expect(close('Trấn Biênn', null, 'Đồng Nai', BEFORE)).toEqual([]);
+  });
+
+  // After the merger both are in one new ward, but the shop must still see both names.
+  it.each([BEFORE, AFTER])('returns every close place when two are equally likely (%s)', (date) => {
+    expect(close('Hàng Bào', 'Hoàn Kiếm', 'Hà Nội', date)).toEqual([
+      hangBac,
+      old('Hà Nội', 'Hoàn Kiếm', 'Hàng Đào'),
+    ]);
+  });
+
+  it('names a place once when its old and new ward share the name', () => {
+    expect(close('Bến Thàn', null, 'Hồ Chí Minh')).toEqual([neu('Hồ Chí Minh', 'Bến Thành')]);
+  });
+
+  it.each([
+    ['another ward', 'Hàng Gai', 'Hoàn Kiếm', 'Hà Nội'],
+    ['another numbered district', 'Bến Nghé', 'Quận 4', 'Hồ Chí Minh'],
+    ['another district', 'Tân Quý', 'Tân Phú', 'Hồ Chí Minh'],
+    ['another real province with a close name', 'Minh An', 'Hội An', 'Quảng Ninh'],
+    ['no ward', null, 'Hoàng Kim', 'Hà Nội'],
+  ])('does not suggest anything for %s', (_name, ward, district, province) => {
+    expect(close(ward, district, province)).toEqual([]);
   });
 });

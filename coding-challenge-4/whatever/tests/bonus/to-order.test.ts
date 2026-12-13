@@ -143,3 +143,23 @@ describe('toOrder: parcel size', () => {
     expect(result).toEqual({ questions: ['Kiện hàng nặng bao nhiêu ạ?', ...ASK_SIZE.questions] });
   });
 });
+
+describe('toOrder: misspelled addresses', () => {
+  const MISSPELLED = read('Hàn Bạc', 'Hoàng Kim', 'Hà Nội');
+  const ASK =
+    'Em không tìm thấy địa chỉ lấy hàng "Hàn Bạc, Hoàng Kim, Hà Nội". Có phải ý anh/chị là Hàng Bạc, Hoàn Kiếm, Hà Nội không ạ?';
+
+  it('suggests the close place and offers the order it would give', () => {
+    const result = parse({ from: MISSPELLED, to: BEN_NGHE, weight_g: 500 });
+    expect(result).toMatchObject({
+      questions: [ASK],
+      guess: { weight_g: 500, from: old('Hà Nội', 'Hoàn Kiếm', 'Hàng Bạc') },
+    });
+    expect(result).not.toHaveProperty('order');
+  });
+
+  it('offers no order while something else is missing', () => {
+    const result = parse({ from: MISSPELLED, to: BEN_NGHE, weight_g: null });
+    expect(result).toEqual({ questions: [ASK, 'Kiện hàng nặng bao nhiêu ạ?'] });
+  });
+});
