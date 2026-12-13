@@ -1,7 +1,6 @@
 # Reading messy Vietnamese addresses with a small language model
 
-**Status:** the system is built. The version without AI has been measured. The three versions with Haiku
-have **not been measured yet**, so this report makes no claim about how accurate they are (section 5).
+**Status:** built and measured once, on 50 made-up messages.
 
 ## Abstract
 
@@ -11,8 +10,9 @@ We connect the two with a small language model, Claude Haiku 5.5. The model read
 known place it most likely means. Ordinary code then checks that place against the data, and the shop confirms
 the order before it gets a price. The model never decides a price, a date or a valid address. We describe the
 method, and an experiment on 50 labelled messages that compares four versions: no AI, the model alone, the
-model with a list of valid places, and the same with longer instructions. Without AI, 29 of 50 messages end
-in the right result, but only 5 of the 17 messiest ones.
+model with a list of valid places, and the same with longer instructions. The right result goes from 29 of 50
+messages without AI to 46 of 50 with the full system, which gave no wrong order without a warning. The list of places
+helped most. The longer instructions hardly changed the number of right results, but they removed two wrong weights.
 
 ## 1. The problem
 
@@ -160,12 +160,57 @@ the shorter instructions.
 | Version | Messages | Right | Suggested | Asked | Wrong suggestion | Wrong | Success |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | A. No AI | First (33) | 23 | 1 | 8 | 1 | 0 | 24/33 |
-| A. No AI | Messy (17) | 3 | 2 | 9 | 1 | 2 | 5/17 |
-| B. Haiku | | | | | | | *not measured* |
-| C. Haiku + places | | | | | | | *not measured* |
-| D. Haiku + places + tips | | | | | | | *not measured* |
+| | Messy (17) | 3 | 2 | 9 | 1 | 2 | 5/17 |
+| B. Haiku | First (33) | 21 | 2 | 8 | 1 | 1 | 23/33 |
+| | Messy (17) | 6 | 4 | 7 | 0 | 0 | 10/17 |
+| C. Haiku + places | First (33) | 25 | 5 | 1 | 0 | 2 | 30/33 |
+| | Messy (17) | 7 | 8 | 2 | 0 | 0 | 15/17 |
+| D. Haiku + places + tips | First (33) | 24 | 6 | 3 | 0 | 0 | 30/33 |
+| | Messy (17) | 6 | 10 | 1 | 0 | 0 | 16/17 |
 
-**What version A shows.** Name search is good enough for tidy messages. It breaks in three ways:
+| All 50 messages | A | B | C | D |
+| --- | ---: | ---: | ---: | ---: |
+| **Success** | 29 | 33 | 45 | **46** |
+| **Wrong, without a warning** | 2 | 1 | 2 | **0** |
+
+### 5.1 The list of places helped most
+
+Haiku alone (B) is only a little better than no AI (A): 33 against 29. With the list of places (C) it reaches 45. Without
+the list, Haiku often found the ward but did not put it in the `ward` field, or did not see that a name such as
+"Sài Gòn" can be a ward.
+
+### 5.2 The longer instructions removed wrong weights
+
+C and D are almost equal in success: 45 and 46. D was right on four messages where C was not, and C on three where D was
+not, so this gap may be luck. The difference is in the **wrong** orders:
+
+| The shop wrote | Right | B | C | D |
+| --- | ---: | ---: | ---: | ---: |
+| `hàng 5 cân` | 5,000 g | 2,500 g | 2,500 g | 5,000 g |
+| `7 lạng` | 700 g | 350 g | 350 g | 700 g |
+
+Versions B and C read half of the real weight. That is what the Chinese units of the same name would give (a *jin* is 500 g and a
+*liang* 50 g), which is a likely cause, though we did not test it. In Vietnam they are 1,000 g and 100 g. The code can not notice
+this, because 2,500 g is a possible weight. One line in the tips, `"2 cân" 2000, "3 lạng" 300`, states the right units.
+
+By the rule in section 4, **we keep the tips**: one more success, and two fewer wrong orders.
+
+### 5.3 What version D still gets wrong
+
+All four failures are questions that were not needed, or not complete. None is a wrong order.
+
+| Message | What happened |
+| --- | --- |
+| "p. Hội An đà nẵng -> p. Hoàn Kiếm hà nội" | Took the new ward Hoàn Kiếm for the old district of the same name |
+| "phường Bình Phước Đồng Nai giao đặc khu Phú Quốc An Giang" | Missed both new wards. They share a name with an old province and an old district |
+| "từ quận 1 sài gòn ra Hàng Bạc..." | Asked for the pickup ward, which is right, but also asked to confirm Hàng Bạc, which was written correctly |
+| "từ tân quý tân phú hcm ra hàng đào..." | The same: an extra question about Hàng Đào |
+
+So the weak spot is not slang or spelling. It is **new wards that took the name of an old district or province**.
+
+### 5.4 What version A shows
+
+Name search is good enough for tidy messages. It breaks in three ways:
 
 - **Word order:** "Giao đến Bến Thành ... Lấy từ Quang Vinh" puts the delivery first, and it finds no pickup address.
 - **Distance from the name:** Telex keys left in the text (`hafng ddaof`) are too many letters away.
@@ -173,13 +218,14 @@ the shorter instructions.
   as the ward. It also took Tân Quý in Tân Phú district for Tân Quy in Quận 7, because it ignores accents. Both gave a
   wrong order without a warning, the most serious kind of error.
 
-To measure the other versions (150 calls to Haiku, a few US cents):
+### 5.5 Run it again
 
 ```bash
 npm run -s measure
 ```
 
-It needs `ANTHROPIC_API_KEY`, prints this table and saves every answer in `bonus/results.jsonl`.
+It needs `ANTHROPIC_API_KEY` and makes 150 calls to Haiku. Every answer behind these tables is in
+[`bonus/results.jsonl`](../../bonus/results.jsonl).
 
 ## 6. Limits
 
@@ -187,8 +233,8 @@ It needs `ANTHROPIC_API_KEY`, prints this table and saves every answer in `bonus
   messages, the labels and the instructions, so the scores may be too high. Messages from other people would be a better test.
 - **The messy set was written after the tips,** so it may favour version D. The first set is the fairer one for C against D.
 - **Version A was improved after seeing these messages,** which favours it a little.
-- **50 messages is a small test.** A score of 45/50 would mean a true rate somewhere between about 79% and 96% (95% interval), and
-  a gap of one or two messages between versions may be luck. Haiku can also answer differently the next time.
+- **50 messages is a small test, and it ran once.** 46/50 means a true rate somewhere between about 81% and 97% (95% interval).
+  No wrong orders in 50 does not mean there will never be one. Haiku can also answer differently the next time.
 - **Only single messages are measured,** not corrections over several messages.
 - **The data has 12 old wards.** The whole country has thousands, too many to send each time. A search would first have to
   pick a short list.
@@ -199,8 +245,11 @@ It needs `ANTHROPIC_API_KEY`, prints this table and saves every answer in `bonus
 ## 7. Conclusion
 
 The design gives each part the job it does best: **the model understands, the code checks, and the shop decides.** The engine
-did not change, and no price depends on the model. Whether Haiku reads messy messages well enough, and whether the longer
-instructions are worth it, is for the experiment to answer.
+did not change, and the engine calculates every price. On this small test the full system got 46 of 50 messages right,
+against 29 without AI, and its four failures were questions, not wrong orders.
+
+Two lessons apply beyond this project. **Giving the model our data helped more than giving it more instructions.** And an
+instruction is worth its length when it states a fact the model gets wrong, such as what a *cân* weighs.
 
 ## References
 
