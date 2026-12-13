@@ -57,15 +57,6 @@ because 2,500 g is a normal weight. The tips state the right units, and that alo
 Of the 17 messiest messages, D got 16 right. All four of its misses were questions that were not needed or not complete. Two came
 from **new wards named after an old place**: is "Hoàn Kiếm" the old district or the new ward?
 
-## How far to trust this
-
-- It is **one run on 50 made-up messages**. The true rate is probably between 81% and 97%.
-- An AI assistant wrote the messages, the answers and the instructions, so the score may be too high. Messages from
-  other people would be a better test.
-- A made-up **weight** can only be caught by the shop, when it confirms the order.
-- The example data has 12 old wards. For the whole country, a search would first have to pick a short list.
-- With real shops, phone numbers and names should be removed before a message is sent to the model.
-
 ## Try it
 
 Run these in `coding-challenge-4/whatever`, with `ANTHROPIC_API_KEY` set:
