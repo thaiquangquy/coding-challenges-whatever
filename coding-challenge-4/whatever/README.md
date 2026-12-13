@@ -193,3 +193,7 @@ Truck hubs are regions, so there are only a few owners for them. That limits how
 | A route that is not the direct road | [`required-cases.test.ts`](tests/compat/required-cases.test.ts) |
 
 In the three slices, we mostly committed a failing test before the code that makes it pass. 
+
+## Extra: Orders From Chat Messages
+
+An optional add-on turns a messy Vietnamese chat message into an order for this engine, using a small language model. The engine does not depend on it. See [`llm-address-parser/`](llm-address-parser/README.md).
