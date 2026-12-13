@@ -1,5 +1,4 @@
 // Owner: C (Dispatch and Service). AC-08.
-import { notImplemented } from '../core/notImplemented.js';
 import type { QuoteLine } from '../types.js';
 
 /** First output line per order_id in this run. */
@@ -9,8 +8,11 @@ export interface DedupeStore {
 }
 
 export function createDedupeStore(): DedupeStore {
+  const firstLineByOrderId = new Map<string, QuoteLine>();
   return {
-    get: () => notImplemented('service/dedupe.get'),
-    remember: () => notImplemented('service/dedupe.remember'),
+    get: (orderId) => firstLineByOrderId.get(orderId),
+    remember: (quoteLine) => {
+      if (!firstLineByOrderId.has(quoteLine.order_id)) firstLineByOrderId.set(quoteLine.order_id, quoteLine);
+    },
   };
 }
