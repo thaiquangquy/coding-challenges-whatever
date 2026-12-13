@@ -1,13 +1,13 @@
 # Implementation notes
 
 Plan: [Challenge 4 Team Plan](https://claude.ai/artifact/2RsvtaTKVSjqB6P8SVzMiB), section
-"Shared foundation (kickoff, all three, ~1 h)". Picture version: [team-plan-eli5.html](team-plan-eli5.html).
+"Shared foundation (kickoff, all three, ~1 h)".
 
 ## Scope of this pass: the shared foundation
 
 | # | Plan item | Where |
 | --- | --- | --- |
-| 1 | Scaffold: package.json, tsconfig, Vitest, ESLint (ban `Date.now` / `new Date()`), `run.sh`, CI | `package.json`, `tsconfig*.json`, `eslint.config.js`, `run.sh`, `.github/workflows/challenge-4.yml` |
+| 1 | Scaffold: package.json, tsconfig, Vitest, ESLint (ban `Date.now` / `new Date()`), `run.sh`, CI | `package.json`, `tsconfig*.json`, `eslint.config.js`, `run.sh` |
 | 2 | `types.ts`: Order, Address, Quote, Reason, one shape per data file | `src/types.ts` |
 | 3 | Data loader: each file once into one `DataSet` | `src/data/load.ts` |
 | 4 | `normalise()`: NFC, trim, collapse spaces, ignore case, drop one prefix | `src/core/normalise.ts` |
@@ -35,7 +35,6 @@ coding-challenge-4/
     ├── tests/
     ├── docs/
     └── package.json, tsconfig*.json, eslint.config.js, vitest.config.ts, .nvmrc, .prettierrc.json, ...
-.github/workflows/challenge-4.yml   runs in coding-challenge-4/whatever
 ```
 
 - `run.sh` uses `./data` beside itself when present, else `../data`, so it works from any directory.
@@ -48,7 +47,8 @@ coding-challenge-4/
 
 Plan: [Slice B Plan](https://claude.ai/artifact/3MWrEobe4kcXjgdTqG6PRi) (`docs/plans/slice-b-plan.html`),
 built test-first. Each cycle is a `test(slice-b):` commit whose new tests fail, then a
-`feat(slice-b):` commit that makes them pass. The commits are local and not pushed, for review.
+`feat(slice-b):` commit that makes them pass. They were reviewed and merged through
+[PR #14](https://github.com/thaiquangquy/coding-challenges-whatever/pull/14).
 
 | Cycle | Red commit | Green commit |
 | --- | --- | --- |
@@ -62,7 +62,7 @@ built test-first. Each cycle is a `test(slice-b):` commit whose new tests fail, 
 | 9 Shortest route | `b6d26dc` | `4de79a6` |
 | 10 One search per depot pair | `a1ae383` | `2d1594a` |
 | 11 Vehicle by road distance | `79d8d25` | `5931f02` |
-| 12 AC-07 through the engine | `c4ded52` (skipped) | after gate 1 |
+| 12 AC-07 through the engine | `c4ded52` (skipped) | switched on in `5331c32` |
 | Review fix: route km without float noise | `3849a27` | `31faab2` |
 | Review fix: data province names never stop the run | `31eca03` | `58b8ca2` |
 
@@ -96,13 +96,13 @@ built test-first. Each cycle is a `test(slice-b):` commit whose new tests fail, 
 - **The foundation went in as one commit (`b033f02`), not as `test:` then `feat:` pairs.** It was
   committed in one step when asked. The TDD order for the bonus starts with the slices: from there on,
   every behaviour gets a failing `test:` commit before its `feat:` commit.
-- **The ignore rule for the unzipped 1M-order file moved to the repo-root `.gitignore`.** After the
-  move, `load/orders-1m.jsonl` in `whatever/.gitignore` pointed at nothing, and git ignore patterns
-  cannot reach a parent folder with `../`. The challenge base has no `.gitignore` of its own and
-  stays untouched, so the root rule `/coding-challenge-4/load/orders-1m.jsonl` is the one place
-  that still keeps the file out of commits.
+- **No files outside the team folder.** A CI workflow and a root ignore rule for the unzipped
+  1M-order file were used while building, then removed before submission, because the season rules
+  put all team code in the team folder. `load/orders-1m.jsonl` is therefore no longer ignored: do
+  not commit it.
 - **Not built here (outside the seven foundation items):** `CLAUDE.md`, `docs/ai-log.md`, the AI-log
   hooks in `.claude/settings.json`, and `npm run examples` (C's worked-examples runner).
+  Since added: `npm run examples`, `CLAUDE.md` and `docs/ai-log.md`. The hooks were not set up.
 
 ### Slice B
 - **The plan's pending edit went in first as its own commit (`85850e7`).** It was uncommitted when
@@ -141,6 +141,13 @@ built test-first. Each cycle is a `test(slice-b):` commit whose new tests fail, 
   copied data set (as the tests use) gets its own graph and cache.
 - **`MappingIndex` has a `provinceOf` method** that backs `newProvinceOf`. It is built in the same
   pass over the rows.
-- **The "merger date" README section is in `docs/readme/merger-date.md`, not in a README.** The
-  challenge README is base and stays untouched, and the team README does not exist yet (A assembles
-  it). A can paste the section in when the README is written.
+- **The "merger date" section was first written in `docs/readme/merger-date.md`,** before the team
+  README existed. [README.md](README.md) now has the current version.
+
+### Slices A and C
+
+Their decisions and review fixes are in the pull requests:
+[pricing](https://github.com/thaiquangquy/coding-challenges-whatever/pull/11),
+[dispatch and service](https://github.com/thaiquangquy/coding-challenges-whatever/pull/13),
+[examples and benchmark](https://github.com/thaiquangquy/coding-challenges-whatever/pull/16) and
+[hardening](https://github.com/thaiquangquy/coding-challenges-whatever/pull/17).

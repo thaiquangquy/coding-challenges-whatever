@@ -4,6 +4,14 @@ A quote engine: one order in, one price and delivery date out. The date on the o
 
 All 22 worked examples match, and 1,000,000 orders take about 10 seconds.
 
+## Team Members
+
+| Member | Slice |
+| --- | --- |
+| Quy Thai | Merger and distance, shared foundation, plan |
+| Jessica | Pricing |
+| Aden | Dispatch and service |
+
 ## How to Run
 
 You need Node 24 and bash. The first run installs the dependencies and builds the code.
@@ -123,7 +131,15 @@ Code: [`mapping.ts`](src/merger/mapping.ts), [`convert.ts`](src/merger/convert.t
 
 Reading values from the data folder, whole-number money and never using the system clock are not in this table, because the brief requires them.
 
-> **TODO (all):** check that these are the reasons you would give, and add why you chose TypeScript and Node.
+### Why TypeScript and Node
+
+The team's challenge 2 submission used TypeScript, and Node handles 1,000,000 JSON lines well inside the 60-second limit. Types for the order, the quote and each data file also let three people build against shared shapes before the code behind them existed.
+
+| Alternative | Why not |
+| --- | --- |
+| Go | Fastest, but fewer of us know it |
+| Python | Risks missing the 60-second limit without tuning |
+| Kotlin on the JVM | Works, but needs more setup for a command-line tool |
 
 ### Where the brief left room
 
@@ -182,7 +198,7 @@ Truck hubs are regions, so there are only a few owners for them. That limits how
 
 ## Tests
 
-262 unit tests and 23 end-to-end tests. 
+378 unit tests (262 for the engine, 116 for the address parser) and 23 end-to-end tests. 
 
 | Case | Test |
 | --- | --- |
@@ -192,20 +208,48 @@ Truck hubs are regions, so there are only a few owners for them. That limits how
 | A duplicate order | [`required-cases.test.ts`](tests/compat/required-cases.test.ts) |
 | A route that is not the direct road | [`required-cases.test.ts`](tests/compat/required-cases.test.ts) |
 
-In the three slices, we mostly committed a failing test before the code that makes it pass. 
+In the three slices, we mostly committed a failing test before the code that makes it pass.
+
+## Challenges Faced
+
+| Challenge | What we did |
+| --- | --- |
+| Three slices built at the same time | Agreed `types.ts` and the pipeline in `engine.ts` first, so each person filled in their own stubs |
+| Two slices needing the same rule, such as "has no district" | Moved it into [`core/address.ts`](src/core/address.ts) once both were merged |
+| Old orders that slip past the merger date | Only dispatch looks at the pickup day, so price stays and the hub changes |
+| Tests passing while the code was wrong | A review found that decimal road lengths could flip the vehicle. See [the AI log](docs/ai-log.md) |
+| Example capacity boards that miss hubs | Reject that order and continue, and fill the hubs in memory for the old-and-new address tests |
+
+## What We Learned
+
+- Agreeing the shared shapes before writing code let three people work at once.
+- Green tests only cover the data we thought of. The example roads are whole numbers, so they never showed the rounding error.
+- One rule that gives the same answer for old and new addresses is easiest to prove by looping over every row of the mapping.
+
+## With More Time, We Would...
+
+- Split the run across workers, as described in the scale question.
+- Keep duplicates and hub capacity outside memory, so a stopped run can resume.
+- Build a `roads.json` for all 63 provinces from coordinates.
+- Record AI prompts automatically, as we planned to.
 
 ## How We Worked With AI
 
 We used Claude Code with Claude Opus 5.5. 
 
-**What we gave it:** the challenge brief, our team plan ([picture version](team-plan-eli5.html)), and fixed rules: test first, small commits, never read the system clock, and no values from the data files in the code. Choices made along the way are in [`implementation-notes.md`](implementation-notes.md). 
+**What we gave it:** the challenge brief, the example data, our team plan and a plan for the slice, and fixed rules: test first, small commits, never read the system clock, and no values from the data files in the code ([CLAUDE.md](CLAUDE.md)). Choices made along the way are in [`implementation-notes.md`](implementation-notes.md). 
+
+**What it did and what we did:** it explained the brief, drafted plans, wrote tests and code, and reviewed commits. We split the work, chose the design, and reviewed and merged the pull requests.
 
 **How we checked its work:**
 
 - We mostly committed a failing test before the code that makes it pass.
-- GitHub runs the types, lint, unit tests, all 22 worked examples and the end-to-end tests on our pull requests.
+- While we were building, GitHub ran the types, lint, unit tests, all 22 worked examples and the end-to-end tests on our pull requests.
 - The 1,000,000-order run checks the speed.
+- A second data set with changed values shows nothing is hard-coded.
+- A separate review pass over the commits.
 
+**One mistake it made, and how we found it:** it added road lengths without rounding, so 1.1 km + 2.2 km went over a 3.3 km motorbike limit. Its own tests passed. A separate review of the commits found it. More in [docs/ai-log.md](docs/ai-log.md).
 
 ## Extra: Orders From Chat Messages
 
