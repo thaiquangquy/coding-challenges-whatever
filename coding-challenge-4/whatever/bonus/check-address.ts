@@ -45,3 +45,8 @@ export function findPlaces(read: ReadAddress, created_at: IsoDate, data: DataSet
   }
   return [...places.values()];
 }
+
+/** What an old address is called since the merger, or null when there is nothing to show. */
+export function newNameOf(_address: Address, _created_at: IsoDate, _data: DataSet): Address | null {
+  return null;
+}

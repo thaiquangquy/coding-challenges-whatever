@@ -1,8 +1,14 @@
 // A small local server for page.html: one chat session, kept in memory until the server stops.
 import { createServer, type IncomingMessage, type Server } from 'node:http';
-import type { DataSet, IsoDate, Order, QuoteLine } from '../src/types.js';
+import type { Address, DataSet, IsoDate, Order, QuoteLine } from '../src/types.js';
 import { createChat } from './chat.js';
 import type { ReadMessage } from './to-order.js';
+
+/** The new names of the old addresses in an order, for the page only: the order keeps the old ones. */
+export interface NewNames {
+  from: Address | null;
+  to: Address | null;
+}
 
 /** Everything the page shows. Every request answers with all of it. */
 export interface PageState {
@@ -11,9 +17,9 @@ export interface PageState {
   /** What Haiku has read of the unfinished order, or null when there is none. */
   current: ReadMessage | null;
   /** The complete order that waits for a yes from the shop, or null. */
-  pending: Order | null;
+  pending: { order: Order; now: NewNames } | null;
   /** Finished orders with their quotes, oldest first. */
-  records: { order: Order; quote: QuoteLine }[];
+  records: { order: Order; now: NewNames; quote: QuoteLine }[];
 }
 
 const LOCAL_HOST = /^(?:localhost|127\.0\.0\.1)(?::\d+)?$/;
@@ -31,9 +37,11 @@ export function createChatServer(
   async function say(text: string): Promise<void> {
     const turn = await chat.say(text);
     state.messages.push({ who: 'shop', text }, { who: 'assistant', text: turn.reply });
-    state.pending = turn.quote ? null : turn.order;
-    if (turn.order && turn.quote) {
-      state.records.push({ order: turn.order, quote: turn.quote });
+    const { order, quote } = turn;
+    const now = { from: null, to: null };
+    state.pending = order && !quote ? { order, now } : null;
+    if (order && quote) {
+      state.records.push({ order, now, quote });
       state.current = null;
     } else if (turn.read) state.current = turn.read;
   }

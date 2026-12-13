@@ -52,13 +52,27 @@ describe('chat server', () => {
     ]);
 
     const waiting = await post('/api/say', { text: '1.5kg' });
-    expect(waiting).toMatchObject({ pending: { order_id: 'chat-1', weight_g: 1500 }, records: [] });
+    expect(waiting).toMatchObject({
+      pending: { order: { order_id: 'chat-1', weight_g: 1500 } },
+      records: [],
+    });
 
     const done = await post('/api/say', { text: 'ok' });
     expect(done).toMatchObject({ current: null, pending: null });
     expect(done.records).toMatchObject([{ order: { order_id: 'chat-1' }, quote: { total: 44000 } }]);
     // A reload of the page shows the same.
     expect(await (await fetch(`${url}/api/state`)).json()).toEqual(done);
+  });
+
+  it('shows the new names of old addresses and keeps the order as the shop wrote it', async () => {
+    const { post } = await start(COMPLETE);
+    const now = {
+      from: { ward: 'Bến Thành', province: 'Hồ Chí Minh' },
+      to: { ward: 'Hoàn Kiếm', province: 'Hà Nội' },
+    };
+    const order = { from: COMPLETE.from, to: COMPLETE.to };
+    expect((await post('/api/say', { text: 'x' })).pending).toMatchObject({ order, now });
+    expect((await post('/api/say', { text: 'ok' })).records).toMatchObject([{ order, now }]);
   });
 
   it('drops the unfinished order on reset and keeps the records', async () => {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { findPlaces } from '../../bonus/check-address.js';
-import type { DataSet } from '../../src/types.js';
+import { findPlaces, newNameOf } from '../../bonus/check-address.js';
+import type { Address, DataSet } from '../../src/types.js';
 import { exampleData } from '../support/data.js';
 import { neu, old } from '../support/orders.js';
 
@@ -74,5 +74,24 @@ describe('findPlaces: several places fit', () => {
     const both = [old('Bình Dương', 'Thủ Dầu Một', 'Phú Cường'), old('Đồng Nai', 'Long Khánh', 'Phú Cường')];
     expect(find(['Phú Cường', null, null], AFTER, data)).toEqual(both);
     expect(find(['Phú Cường', null, null], BEFORE, data)).toEqual(both);
+  });
+});
+
+describe('newNameOf', () => {
+  const benNghe = old('Hồ Chí Minh', 'Quận 1', 'Bến Nghé');
+  const name = (address: Address, date = AFTER) => newNameOf(address, date, exampleData());
+
+  it('gives the new address of an old one after the merger', () => {
+    expect(name(benNghe)).toEqual(neu('Hồ Chí Minh', 'Sài Gòn'));
+    expect(name(old('Bình Dương', 'Thủ Dầu Một', 'Phú Cường'))).toEqual(neu('Hồ Chí Minh', 'Thủ Dầu Một'));
+  });
+
+  it('starts on the merger date itself', () => {
+    expect(name(benNghe, '2025-06-30')).toBeNull();
+    expect(name(benNghe, '2025-07-01')).not.toBeNull();
+  });
+
+  it('has nothing to add to a new address', () => {
+    expect(name(neu('Hồ Chí Minh', 'Sài Gòn'))).toBeNull();
   });
 });
