@@ -23,18 +23,25 @@ export function toOrder(
 ): ParseResult {
   const fromPlaces = findPlaces(read.from, created_at, data);
   const toPlaces = findPlaces(read.to, created_at, data);
-  const { weight_g } = read;
+  const { weight_g, length_cm, width_cm, height_cm } = read;
+  const hasSize = length_cm !== null || width_cm !== null || height_cm !== null;
 
   const questions: string[] = [];
   if (fromPlaces.length !== 1) questions.push(askAddress('lấy hàng', read.from, fromPlaces));
   if (toPlaces.length !== 1) questions.push(askAddress('giao hàng', read.to, toPlaces));
-  if (weight_g === null || !Number.isInteger(weight_g) || weight_g <= 0) {
-    questions.push('Kiện hàng nặng bao nhiêu ạ?');
+  if (!isWhole(weight_g)) questions.push('Kiện hàng nặng bao nhiêu ạ?');
+  // The size is optional, but half a size would give a wrong price.
+  if (hasSize && !(isWhole(length_cm) && isWhole(width_cm) && isWhole(height_cm))) {
+    questions.push('Anh/chị cho em xin đủ dài, rộng, cao của kiện hàng (số cm nguyên) ạ?');
   }
   if (questions.length > 0) return { questions };
 
-  return { order: { order_id, created_at, weight_g, from: fromPlaces[0]!, to: toPlaces[0]! } };
+  const order: Order = { order_id, created_at, weight_g, from: fromPlaces[0]!, to: toPlaces[0]! };
+  return { order: hasSize ? { ...order, length_cm, width_cm, height_cm } : order };
 }
+
+/** The engine takes only positive whole grams and centimetres. */
+const isWhole = (n: number | null): boolean => n !== null && Number.isInteger(n) && n > 0;
 
 /** Asks only for what is missing, and repeats what the shop wrote so it is easy to correct. */
 function askAddress(side: 'lấy hàng' | 'giao hàng', read: ReadAddress, places: Address[]): string {
