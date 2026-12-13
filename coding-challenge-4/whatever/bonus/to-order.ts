@@ -7,6 +7,9 @@ export interface ReadMessage {
   from: ReadAddress;
   to: ReadAddress;
   weight_g: number | null;
+  length_cm: number | null;
+  width_cm: number | null;
+  height_cm: number | null;
 }
 
 /** A complete order, or every question the shop still has to answer. */

@@ -16,8 +16,13 @@ const BEN_NGHE = read('Bến Nghé', 'Quận 1', 'Hồ Chí Minh');
 const HANG_BAC = read('Hàng Bạc', 'Hoàn Kiếm', 'Hà Nội');
 const NOTHING = read(null, null, null);
 
-const parse = (message: ReadMessage, data: DataSet = exampleData()) =>
-  toOrder(message, 'chat-1', '2025-07-07', data);
+const NO_SIZE = { length_cm: null, width_cm: null, height_cm: null };
+
+/** Reads a message with no size, unless the test gives one. */
+const parse = (
+  message: Pick<ReadMessage, 'from' | 'to' | 'weight_g'> & Partial<ReadMessage>,
+  data: DataSet = exampleData(),
+) => toOrder({ ...NO_SIZE, ...message }, 'chat-1', '2025-07-07', data);
 
 /** What the agreed examples should give once Haiku has read them. #1 and #2 read the same. */
 describe('toOrder: the agreed examples', () => {
@@ -105,5 +110,36 @@ describe('toOrder: questions', () => {
     expect(parse({ from: BEN_NGHE, to: HANG_BAC, weight_g })).toEqual({
       questions: ['Kiện hàng nặng bao nhiêu ạ?'],
     });
+  });
+});
+
+describe('toOrder: parcel size', () => {
+  const parcel = { from: PHU_CUONG, to: BEN_NGHE, weight_g: 1000 };
+  const ASK_SIZE = { questions: ['Anh/chị cho em xin đủ dài, rộng, cao của kiện hàng (số cm nguyên) ạ?'] };
+
+  it('passes the size on, so a big light parcel is charged by its size', () => {
+    const result = parse({ ...parcel, length_cm: 30, width_cm: 20, height_cm: 20 });
+    if (!('order' in result)) throw new Error('expected an order');
+    expect(result.order).toMatchObject({ length_cm: 30, width_cm: 20, height_cm: 20 });
+    expect(createEngine(exampleData()).quote(result.order).chargeable_g).toBe(2400);
+  });
+
+  it('leaves the size out of the order when the shop gave none', () => {
+    const result = parse(parcel);
+    if (!('order' in result)) throw new Error('expected an order');
+    expect(result.order).not.toHaveProperty('length_cm');
+  });
+
+  it('asks when only a part of the size is given', () => {
+    expect(parse({ ...parcel, length_cm: 30, width_cm: 20 })).toEqual(ASK_SIZE);
+  });
+
+  it.each([0, -20, 20.5])('asks when one side is %s cm', (height_cm) => {
+    expect(parse({ ...parcel, length_cm: 30, width_cm: 20, height_cm })).toEqual(ASK_SIZE);
+  });
+
+  it('asks for the size together with the rest', () => {
+    const result = parse({ ...parcel, weight_g: null, length_cm: 30 });
+    expect(result).toEqual({ questions: ['Kiện hàng nặng bao nhiêu ạ?', ...ASK_SIZE.questions] });
   });
 });
