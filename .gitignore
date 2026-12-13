@@ -1,4 +1,1 @@
 .cursor/
-
-# challenge 4: the 1M-order file is shipped zipped; unzip it locally, never commit it
-/coding-challenge-4/load/orders-1m.jsonl
