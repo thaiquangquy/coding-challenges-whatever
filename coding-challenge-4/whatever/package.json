@@ -19,6 +19,7 @@
     "parse": "tsc -p tsconfig.bonus.json && node dist-bonus/bonus/cli.js",
     "chat": "tsc -p tsconfig.bonus.json && node dist-bonus/bonus/chat-cli.js",
     "web": "tsc -p tsconfig.bonus.json && node dist-bonus/bonus/web-cli.js",
+    "measure": "tsc -p tsconfig.bonus.json && node dist-bonus/bonus/measure-cli.js",
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",

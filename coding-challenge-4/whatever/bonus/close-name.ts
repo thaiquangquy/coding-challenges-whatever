@@ -1,7 +1,7 @@
 import { normalise } from '../src/core/normalise.js';
 
 /** normalise() without accents, so "Hang Bac" and "Hàng Bạc" are the same. */
-const fold = (name: string): string =>
+export const fold = (name: string): string =>
   normalise(name).normalize('NFD').replace(/\p{M}/gu, '').replace(/đ/g, 'd');
 
 /** Whether the shop wrote this name, with or without its accents. A wrong accent is another name. */
