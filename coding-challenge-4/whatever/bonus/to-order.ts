@@ -54,5 +54,5 @@ function askAddress(side: 'lấy hàng' | 'giao hàng', read: ReadAddress, place
   return `Em không tìm thấy địa chỉ ${side} "${written}". Anh/chị kiểm tra lại giúp em ạ?`;
 }
 
-const write = (a: ReadAddress | Address): string =>
+export const write = (a: ReadAddress | Address): string =>
   [a.ward, a.district, a.province].filter((name) => name?.trim()).join(', ');

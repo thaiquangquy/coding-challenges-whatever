@@ -17,6 +17,7 @@
     "examples": "node scripts/examples.mjs",
     "bench:1m": "node scripts/bench-1m.mjs",
     "parse": "tsc -p tsconfig.bonus.json && node dist-bonus/bonus/cli.js",
+    "chat": "tsc -p tsconfig.bonus.json && node dist-bonus/bonus/chat-cli.js",
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",

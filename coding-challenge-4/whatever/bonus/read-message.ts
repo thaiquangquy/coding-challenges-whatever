@@ -7,7 +7,9 @@ Copy out the pickup address (from), the delivery address (to), the weight in gra
 and the parcel size in centimetres (length, width, height, in the order written).
 Write place names in full, with correct accents: "q1 sài gòn" is district "Quận 1", province "Hồ Chí Minh".
 Keep old addresses as they are written. Do not convert them to the new provinces or wards.
-Use null for anything the shop did not write. Never fill it in yourself.`;
+Use null for anything the shop did not write. Never fill it in yourself.
+The text may be a chat about one order. Copy only what the Shop wrote; the Assistant's lines show what an answer is about.
+A later line from the Shop completes or corrects the earlier ones.`;
 
 const text = { type: ['string', 'null'] };
 const address = {
