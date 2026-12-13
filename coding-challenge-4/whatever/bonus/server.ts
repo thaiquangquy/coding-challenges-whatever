@@ -2,6 +2,7 @@
 import { createServer, type IncomingMessage, type Server } from 'node:http';
 import type { Address, DataSet, IsoDate, Order, QuoteLine } from '../src/types.js';
 import { createChat } from './chat.js';
+import { newNameOf } from './check-address.js';
 import type { ReadMessage } from './to-order.js';
 
 /** The new names of the old addresses in an order, for the page only: the order keeps the old ones. */
@@ -34,14 +35,18 @@ export function createChatServer(
   const chat = createChat(data, date, read);
   const state: PageState = { date, messages: [], current: null, pending: null, records: [] };
 
+  const newNames = (order: Order): NewNames => ({
+    from: newNameOf(order.from, order.created_at, data),
+    to: newNameOf(order.to, order.created_at, data),
+  });
+
   async function say(text: string): Promise<void> {
     const turn = await chat.say(text);
     state.messages.push({ who: 'shop', text }, { who: 'assistant', text: turn.reply });
     const { order, quote } = turn;
-    const now = { from: null, to: null };
-    state.pending = order && !quote ? { order, now } : null;
+    state.pending = order && !quote ? { order, now: newNames(order) } : null;
     if (order && quote) {
-      state.records.push({ order, now, quote });
+      state.records.push({ order, now: newNames(order), quote });
       state.current = null;
     } else if (turn.read) state.current = turn.read;
   }

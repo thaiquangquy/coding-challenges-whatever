@@ -1,5 +1,6 @@
 // Step 3: look up what Haiku read in mapping.csv. Haiku is never trusted: a name must be in the data.
 import { normalise } from '../src/core/normalise.js';
+import { indexMapping } from '../src/merger/mapping.js';
 import type { Address, DataSet, IsoDate } from '../src/types.js';
 
 /** An address as Haiku read it. Null means the shop did not write that part. */
@@ -46,7 +47,12 @@ export function findPlaces(read: ReadAddress, created_at: IsoDate, data: DataSet
   return [...places.values()];
 }
 
-/** What an old address is called since the merger, or null when there is nothing to show. */
-export function newNameOf(_address: Address, _created_at: IsoDate, _data: DataSet): Address | null {
-  return null;
+/**
+ * What an old address is called since the merger, or null when there is nothing to show.
+ * It reads the same index as the engine, so the page shows what the quote was based on.
+ */
+export function newNameOf(address: Address, created_at: IsoDate, data: DataSet): Address | null {
+  if (created_at < data.mergerDate || !address.district) return null;
+  const place = indexMapping(data).findOld(address.province, address.district, address.ward ?? '');
+  return place ? { ward: place.newWard, province: place.newProvince } : null;
 }

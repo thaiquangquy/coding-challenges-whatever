@@ -40,6 +40,7 @@
   .status.draft { background: var(--butter); color: var(--butter-text); } .status.ok { background: var(--mint); color: var(--mint-text); } .status.bad { background: var(--peach); color: var(--peach-text); }
   dl { display: grid; grid-template-columns: 88px 1fr; gap: 5px 12px; margin: 0; } dt { color: var(--soft); } dd { margin: 0; }
   .missing { background: var(--butter); color: var(--butter-text); padding: 1px 10px; border-radius: 999px; font-size: 13px; font-weight: 600; }
+  .now { background: var(--mint); color: var(--mint-text); padding: 2px 12px; border-radius: 12px; font-weight: 600; display: inline-block; }
   .total { font-size: 30px; font-weight: 700; line-height: 1.2; color: var(--accent); }
   details { margin-top: 12px; } summary { cursor: pointer; color: var(--soft); border-radius: 6px; }
   pre { margin: 8px 0 0; padding: 14px; overflow-x: auto; font: 13px/1.5 ui-monospace, monospace; background: #fff6f9; border-radius: 16px; }
@@ -99,18 +100,20 @@ function json(name, value) {
 }
 function status(id, text, kind = '') { $(id).textContent = text; $(id).className = `status ${kind}`; }
 
-function showOrder(order, draft, waiting) {
+function showOrder(order, draft, waiting, now) {
   if (!order) {
     status('order-status', '');
     return $('order').replaceChildren(el('div', { className: 'empty', textContent: 'The order fills in here as the shop writes.' }));
   }
   if (waiting) status('order-status', 'Checked, waiting for the shop to confirm', 'draft');
   else status('order-status', draft ? 'Draft: read by Haiku, not complete' : `${order.order_id}, confirmed by the shop`, draft ? 'draft' : 'ok');
-  const address = (a) => list([['Ward', a.ward || missing()], ['District', a.district || (draft ? missing() : 'none (new address)')], ['Province', a.province || missing()]]);
+  // An old address still works after the merger; this shows the place the engine quotes.
+  const address = (a, newName) => list([['Ward', a.ward || missing()], ['District', a.district || (draft ? missing() : 'none (new address)')], ['Province', a.province || missing()],
+    ...(newName ? [['Now', el('span', { className: 'now', textContent: place(newName) })]] : [])]);
   const sizes = [order.length_cm, order.width_cm, order.height_cm];
   const size = sizes.some((s) => s != null) ? `${sizes.map((s) => s ?? '?').join(' x ')} cm` : 'none';
   $('order').replaceChildren(
-    list([['From', address(order.from)], ['To', address(order.to)], ['Weight', order.weight_g == null ? missing() : `${number(order.weight_g)} g`], ['Size', size]]),
+    list([['From', address(order.from, now?.from)], ['To', address(order.to, now?.to)], ['Weight', order.weight_g == null ? missing() : `${number(order.weight_g)} g`], ['Size', size]]),
     json('order', order));
 }
 
@@ -152,7 +155,8 @@ function render() {
   const draft = selected === null && !waiting && state.current !== null;
   const shown = draft || waiting ? -1 : selected ?? state.records.length - 1;
   const record = state.records[shown];
-  showOrder(waiting ? state.pending : draft ? state.current : record?.order, draft, waiting);
+  const source = waiting ? state.pending : record;
+  showOrder(draft ? state.current : source?.order, draft, waiting, draft ? null : source?.now);
   showQuote(record?.quote);
   showRecords(shown);
 }
