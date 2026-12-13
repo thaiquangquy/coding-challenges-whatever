@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Order chat</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: light-dark(#f4f5f3, #161918); --panel: light-dark(#fff, #1f2422); --line: light-dark(#d9ddd8, #353c39);
+    --text: light-dark(#1b211e, #e8ece9); --soft: light-dark(#5b665f, #a0aca5);
+    --accent: light-dark(#0b6b4f, #5fc9a3); --on-accent: light-dark(#fff, #0d1f18);
+    --warn: light-dark(#8a4b00, #f0b565); --bad: light-dark(#a52a1c, #ff9a8c);
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; height: 100vh; display: grid; grid-template: auto 1fr / minmax(320px, 5fr) minmax(360px, 6fr);
+    font: 15px/1.5 system-ui, sans-serif; background: var(--bg); color: var(--text); }
+  header { grid-column: 1 / -1; display: flex; gap: 16px; align-items: baseline; padding: 12px 20px; border-bottom: 1px solid var(--line); }
+  h1 { font-size: 17px; margin: 0; } h2 { font-size: 15px; margin: 0; }
+  header span { color: var(--soft); } header button { margin-left: auto; }
+  button { font: inherit; padding: 7px 14px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: inherit; cursor: pointer; }
+  button:disabled { opacity: .5; cursor: default; }
+  button.main { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  #chat { display: flex; flex-direction: column; min-height: 0; border-right: 1px solid var(--line); }
+  #messages { flex: 1; overflow-y: auto; padding: 20px; display: flex; flex-direction: column; gap: 10px; }
+  .message { max-width: 85%; padding: 9px 13px; border-radius: 10px; white-space: pre-wrap; overflow-wrap: anywhere; background: var(--panel); border: 1px solid var(--line); }
+  .message.shop { align-self: flex-end; background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+  .message.waiting, .empty { color: var(--soft); }
+  form { display: flex; gap: 8px; padding: 14px 20px; border-top: 1px solid var(--line); }
+  textarea { flex: 1; min-width: 0; resize: none; font: inherit; padding: 8px 11px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: inherit; }
+  #side { overflow-y: auto; padding: 20px; display: flex; flex-direction: column; gap: 16px; }
+  section { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 16px; }
+  .title { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
+  .status { color: var(--soft); text-align: right; } .status.draft { color: var(--warn); } .status.ok { color: var(--accent); } .status.bad { color: var(--bad); }
+  dl { display: grid; grid-template-columns: 110px 1fr; gap: 5px 12px; margin: 0; } dt { color: var(--soft); } dd { margin: 0; }
+  .missing { color: var(--warn); } .total { font-size: 26px; font-weight: 650; line-height: 1.2; }
+  details { margin-top: 12px; } summary { cursor: pointer; color: var(--soft); }
+  pre { margin: 8px 0 0; padding: 12px; overflow-x: auto; font: 13px/1.5 ui-monospace, monospace; background: var(--bg); border-radius: 6px; }
+  .scroll { overflow-x: auto; } table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  th { text-align: left; font-weight: 500; color: var(--soft); } th, td { padding: 6px 10px 6px 0; border-top: 1px solid var(--line); vertical-align: top; }
+  thead th { border-top: 0; } td:last-child, th:last-child { text-align: right; padding-right: 0; }
+  td button { padding: 1px 8px; white-space: nowrap; } td button[aria-pressed=true] { border-color: var(--accent); color: var(--accent); }
+  @media (max-width: 760px) { body { height: auto; grid-template: auto auto auto / 1fr; } #chat { border-right: 0; height: 70vh; } }
+</style>
+</head>
+<body>
+<header><h1>Order chat</h1><span id="date"></span><button id="reset" type="button">Start order over</button></header>
+<main id="chat">
+  <div id="messages" aria-live="polite"></div>
+  <form id="form">
+    <textarea id="text" rows="2" aria-label="Message from the shop" placeholder="Nhập tin nhắn của shop..."></textarea>
+    <button class="main" id="send">Send</button>
+  </form>
+</main>
+<aside id="side">
+  <section><div class="title"><h2>Order</h2><span class="status" id="order-status"></span></div><div id="order"></div></section>
+  <section><div class="title"><h2>Quote</h2><span class="status" id="quote-status"></span></div><div id="quote"></div></section>
+  <section><div class="title"><h2>All orders</h2></div><div id="records" class="scroll"></div></section>
+</aside>
+<script>
+const $ = (id) => document.getElementById(id);
+let state = null;
+let selected = null; // index in state.records, or null for the newest
+
+// Text from the shop is only ever set as textContent, never as HTML.
+function el(tag, props = {}, ...children) {
+  const node = Object.assign(document.createElement(tag), props);
+  node.append(...children);
+  return node;
+}
+const number = (n) => Number(n).toLocaleString('vi-VN');
+const day = (d) => d.split('-').reverse().join('/');
+const place = (a) => [a.ward, a.district, a.province].filter(Boolean).join(', ');
+const missing = () => el('span', { className: 'missing', textContent: 'not given yet' });
+const list = (rows) => el('dl', {}, ...rows.flatMap(([name, value]) => [el('dt', { textContent: name }), el('dd', {}, value)]));
+// Remembers which JSON blocks are open, because every answer draws the panels again.
+const openJson = new Set();
+function json(name, value) {
+  const box = el('details', { open: openJson.has(name) }, el('summary', { textContent: 'JSON' }), el('pre', { textContent: JSON.stringify(value, null, 2) }));
+  box.addEventListener('toggle', () => (box.open ? openJson.add(name) : openJson.delete(name)));
+  return box;
+}
+function status(id, text, kind = '') { $(id).textContent = text; $(id).className = `status ${kind}`; }
+
+function showOrder(order, draft) {
+  if (!order) {
+    status('order-status', '');
+    return $('order').replaceChildren(el('div', { className: 'empty', textContent: 'The order fills in here as the shop writes.' }));
+  }
+  status('order-status', draft ? 'Draft: read by Haiku, not complete' : `${order.order_id}, checked against the data`, draft ? 'draft' : 'ok');
+  const address = (a) => list([['Ward', a.ward || missing()], ['District', a.district || (draft ? missing() : 'none (new address)')], ['Province', a.province || missing()]]);
+  const sizes = [order.length_cm, order.width_cm, order.height_cm];
+  const size = sizes.some((s) => s != null) ? `${sizes.map((s) => s ?? '?').join(' x ')} cm` : 'none';
+  $('order').replaceChildren(
+    list([['From', address(order.from)], ['To', address(order.to)], ['Weight', order.weight_g == null ? missing() : `${number(order.weight_g)} g`], ['Size', size]]),
+    json('order', order));
+}
+
+function showQuote(quote) {
+  if (!quote) {
+    status('quote-status', '');
+    return $('quote').replaceChildren(el('div', { className: 'empty', textContent: 'The quote appears when the order is complete.' }));
+  }
+  const rejected = quote.status === 'rejected';
+  status('quote-status', rejected ? 'Rejected' : 'Quoted', rejected ? 'bad' : 'ok');
+  const rows = rejected ? [['Reason', quote.reason]] : [
+    ['Total', el('span', { className: 'total', textContent: `${number(quote.total)}đ` })],
+    ['Made of', `${number(quote.base)}đ base + ${number(quote.surcharge)}đ fuel, rounded to 1.000đ`],
+    ['Lane', quote.lane], ['Charged for', `${number(quote.chargeable_g)} g`],
+    ...(quote.distance_km === null ? [] : [['Distance', `${number(quote.distance_km)} km`]]),
+    ['Pickup', day(quote.pickup_date)], ['Delivery', day(quote.promised_date)]];
+  $('quote').replaceChildren(list(rows), json('quote', quote));
+}
+
+function showRecords(shown) {
+  if (state.records.length === 0) return $('records').replaceChildren(el('div', { className: 'empty', textContent: 'Finished orders are listed here until you stop the server.' }));
+  const rows = state.records.map(({ order, quote }, i) => {
+    const pick = el('button', { type: 'button', textContent: order.order_id, onclick: () => { selected = i; render(); } });
+    pick.setAttribute('aria-pressed', String(i === shown));
+    return el('tr', {}, el('td', {}, pick), el('td', { textContent: place(order.from) }), el('td', { textContent: place(order.to) }),
+      el('td', { textContent: quote.status === 'quoted' ? `${number(quote.total)}đ` : quote.reason }));
+  }).reverse();
+  const head = el('tr', {}, ...['Order', 'From', 'To', 'Quote'].map((t) => el('th', { textContent: t })));
+  $('records').replaceChildren(el('table', {}, el('thead', {}, head), el('tbody', {}, ...rows)));
+}
+
+function render() {
+  $('date').textContent = `Orders dated ${day(state.date)}`;
+  const messages = state.messages.length ? state.messages : [{ who: 'assistant', text: 'Chào anh/chị! Gửi em địa chỉ lấy hàng, địa chỉ giao hàng và cân nặng ạ.' }];
+  $('messages').replaceChildren(...messages.map((m) => el('div', { className: `message ${m.who}`, textContent: m.text })));
+  $('messages').scrollTop = $('messages').scrollHeight;
+  const draft = selected === null && state.current !== null;
+  const shown = draft ? -1 : selected ?? state.records.length - 1;
+  const record = state.records[shown];
+  showOrder(draft ? state.current : record?.order, draft);
+  showQuote(record?.quote);
+  showRecords(shown);
+}
+
+async function ask(path, body) {
+  const reply = await fetch(path, body && { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+  if (!reply.ok) throw new Error(`The server answered ${reply.status}`);
+  state = await reply.json();
+}
+function busy(on) { $('send').disabled = $('reset').disabled = $('text').readOnly = on; }
+async function run(path, body) {
+  busy(true);
+  try { await ask(path, body); selected = null; render(); return true; }
+  catch (error) {
+    if (state) render();
+    $('messages').append(el('div', { className: 'message assistant', textContent: `Not sent: ${error.message}. Is the server still running?` }));
+    return false;
+  } finally { busy(false); $('text').focus(); }
+}
+
+$('form').addEventListener('submit', async (event) => {
+  event.preventDefault();
+  const text = $('text').value.trim();
+  if (!text || $('send').disabled) return;
+  $('messages').append(el('div', { className: 'message shop', textContent: text }), el('div', { className: 'message waiting', textContent: 'Đang đọc...' }));
+  $('messages').scrollTop = $('messages').scrollHeight;
+  $('text').value = '';
+  if (!(await run('/api/say', { text }))) $('text').value = text;
+});
+$('text').addEventListener('keydown', (event) => {
+  // isComposing: Enter may only be confirming a Vietnamese accent.
+  if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) { event.preventDefault(); $('form').requestSubmit(); }
+});
+$('reset').addEventListener('click', () => run('/api/reset', {}));
+run('/api/state');
+</script>
+</body>
+</html>

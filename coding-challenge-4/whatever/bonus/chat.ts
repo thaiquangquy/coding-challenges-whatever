@@ -44,15 +44,18 @@ export function createChat(
       if ('questions' in result) {
         const reply = result.questions.join('\n');
         lines = [...conversation, `Assistant: ${reply}`];
-        return { reply, read: null, order: null, quote: null };
+        return { reply, read: found, order: null, quote: null };
       }
       // The next message is a new order, with its own id.
       orderNumber++;
       lines = [];
-      const reply = `${summary(result.order)}\n${answer(engine.quote(result.order))}`;
-      return { reply, read: null, order: null, quote: null };
+      const { order } = result;
+      const quote = engine.quote(order);
+      return { reply: `${summary(order)}\n${answer(quote)}`, read: found, order, quote };
     },
-    reset() {},
+    reset() {
+      lines = [];
+    },
   };
 }
 
