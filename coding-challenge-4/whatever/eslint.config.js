@@ -25,7 +25,7 @@ const noClock = [
 ];
 
 export default tseslint.config(
-  { ignores: ['dist/', 'node_modules/', 'load/', 'coverage/'] },
+  { ignores: ['dist/', 'dist-bonus/', 'node_modules/', 'load/', 'coverage/'] },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {
